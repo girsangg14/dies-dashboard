@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Molding Dies Dashboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--tx:#1b1f27;--mut:#6b7280;--bd:#e3e6eb;--c1:#22a06b;--c2:#e8a317;--c3:#f08a24;--c4:#d9372f;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#12151b;--card:#1b2029;--tx:#e8eaee;--mut:#98a1b0;--bd:#2b323e;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:14px;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+main{max-width:1200px;margin:0 auto;padding:14px}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:12px}
+h1{font-size:18px;margin:0}
+.sub{color:var(--mut);font-size:12px}
+button,select,input{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:7px 10px}
+button{cursor:pointer}
+#err{display:none;background:#d9372f22;border:1px solid var(--c4);color:var(--c4);padding:10px;border-radius:8px;margin-bottom:10px}
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:10px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px}
+.kpi b{display:block;font-size:24px;margin-top:2px}
+.grid{display:grid;grid-template-columns:1fr;gap:10px;margin-bottom:10px}
+h2{font-size:13px;margin:0 0 8px;color:var(--mut);font-weight:600}
+.cv{position:relative;height:240px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.tools input{flex:1;min-width:140px}
+.wrap{overflow:auto;max-height:420px}
+table{border-collapse:collapse;width:100%;min-width:760px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--bd);white-space:nowrap}
+th{position:sticky;top:0;background:var(--card);color:var(--mut);font-weight:600}
+.bar{height:6px;border-radius:3px;background:var(--bd);min-width:70px;overflow:hidden}
+.bar i{display:block;height:100%}
+.tag{padding:2px 8px;border-radius:10px;font-size:12px;color:#fff}
+@media(min-width:760px){.kpis{grid-template-columns:repeat(4,1fr)}.grid{grid-template-columns:1fr 1fr}.grid .wide{grid-column:span 2}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div><h1>Molding Dies Dashboard</h1><div class="sub" id="upd">Memuat data…</div></div>
+  <button id="rf">Refresh sekarang</button>
+</header>
+<div id="err"></div>
+<section class="kpis" id="kpis"></section>
+<section class="grid">
+  <div class="card"><h2>Persentase pemakaian dies (jumlah dies)</h2><div class="cv"><canvas id="c1"></canvas></div></div>
+  <div class="card"><h2>Dies overshoot per tipe: bulan lalu vs sekarang</h2><div class="cv"><canvas id="c2"></canvas></div></div>
+  <div class="card wide"><h2>Prospek bulan depan (berdasarkan forecast)</h2><div class="cv"><canvas id="c3"></canvas></div></div>
+</section>
+<section class="card">
+  <h2>Detail dies</h2>
+  <div class="tools">
+    <input id="q" placeholder="Cari dies / part…">
+    <select id="fb"><option value="">Semua persentase</option><option value="0">&lt;50%</option><option value="1">50–80%</option><option value="2">80–100%</option><option value="3">&gt;100% (overshoot)</option></select>
+    <select id="fm"><option value="">Semua status MC</option><option>Running</option><option>Idle</option><option>Maintenance</option></select>
+  </div>
+  <div class="wrap"><table><thead><tr><th>Dies</th><th>Tipe</th><th>Part name</th><th>Status MC</th><th>Dies qty</th><th>Mass pro</th><th>Persen</th><th>Remain</th><th>Forecast</th></tr></thead><tbody id="tb"></tbody></table></div>
+</section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+// ====== PENGATURAN ======
+var CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQ4h9UwB7Pq65GvoNU1h7UJRBcyHdGt__uwcCpN_MJ_hg0SV2NMEqzKRX-6UMiv6KSVS1td2-kbYhe5/pub?gid=473507580&single=true&output=csv";
+var REFRESH_MS = 60000; // 60 detik
+// ========================
+
+var CL=["#22a06b","#e8a317","#f08a24","#d9372f"],BL=["<50%","50–80%","80–100%",">100%"];
+var D=[],ch={},ready=false;
+var $=function(i){return document.getElementById(i)};
+var fmt=function(n){return n.toLocaleString("id-ID")};
+function pct(d){return d.mass/d.qty}
+function bk(v){return v<.5?0:v<.8?1:v<=1?2:3}
+
+function parseCSV(t){
+  var rows=[],row=[],cur="",q=false;
+  for(var i=0;i<t.length;i++){var c=t[i];
+    if(q){if(c==='"'){if(t[i+1]==='"'){cur+='"';i++}else q=false}else cur+=c}
+    else if(c==='"')q=true;
+    else if(c===","){row.push(cur);cur=""}
+    else if(c==="\n"){row.push(cur);rows.push(row);row=[];cur=""}
+    else if(c!=="\r")cur+=c}
+  if(cur||row.length){row.push(cur);rows.push(row)}
+  return rows
+}
+function num(v){return +String(v||"0").replace(/[^0-9.\-]/g,"")||0}
+async function load(){
+  var res=await fetch(CSV_URL+"&t="+Date.now());
+  if(!res.ok)throw new Error("HTTP "+res.status);
+  var rows=parseCSV(await res.text()),head=rows.shift().map(function(h){return h.trim()});
+  var need=["dies_id","type","part_name","status_mc","dies_qty","mass_pro","pm_month","forecast"];
+  need.forEach(function(n){if(head.indexOf(n)<0)throw new Error("Kolom '"+n+"' tidak ditemukan di sheet")});
+  return rows.filter(function(r){return r.length>1&&r[0]}).map(function(r){
+    var o={};head.forEach(function(h,i){o[h]=r[i]});
+    return{id:o.dies_id,type:o.type,part:o.part_name,mc:o.status_mc,qty:num(o.dies_qty)||1,mass:num(o.mass_pro),pm:num(o.pm_month),fc:num(o.forecast)}})
+}
+function counts(fn){var a=[0,0,0,0];D.forEach(function(d){a[bk(fn(d))]++});return a}
+function stats(){
+  var types=[];D.forEach(function(d){if(types.indexOf(d.type)<0)types.push(d.type)});types.sort();
+  return{types:types,c:counts(pct),prev:counts(function(d){return(d.mass-d.pm)/d.qty}),nx:counts(function(d){return(d.mass+d.fc)/d.qty}),
+    ty:types.map(function(t){return D.filter(function(d){return d.type===t&&pct(d)>1}).length}),
+    tyl:types.map(function(t){return D.filter(function(d){return d.type===t&&(d.mass-d.pm)/d.qty>1}).length})}
+}
+function mk(id,type,opt){
+  ch[id]=new Chart($(id),{type:type,data:{labels:[],datasets:[]},options:Object.assign({responsive:true,maintainAspectRatio:false,plugins:{legend:{position:"bottom",labels:{color:"#8a94a6"}}}},opt||{})})
+}
+function setC(id,labels,sets){ch[id].data.labels=labels;ch[id].data.datasets=sets;ch[id].update()}
+function render(){
+  var S=stats();
+  var t=[["Total dies",D.length,""],["Overshoot (>100%)",S.c[3],"color:var(--c4)"],["Overshoot bulan lalu",S.prev[3],""],["Prospek overshoot bulan depan",S.nx[3],"color:var(--c3)"]];
+  $("kpis").innerHTML=t.map(function(x){return'<div class="card kpi"><span class="sub">'+x[0]+'</span><b style="'+x[2]+'">'+x[1]+'</b></div>'}).join("");
+  if(!ready){
+    var sc={scales:{y:{beginAtZero:true,ticks:{precision:0}}}};
+    mk("c1","doughnut",{cutout:"60%"});mk("c2","bar",sc);mk("c3","bar",sc);ready=true}
+  setC("c1",BL,[{data:S.c,backgroundColor:CL,borderWidth:0}]);
+  setC("c2",S.types,[{label:"Bulan lalu",data:S.tyl,backgroundColor:"#8a94a6"},{label:"Sekarang",data:S.ty,backgroundColor:CL[3]}]);
+  setC("c3",BL,[{label:"Sekarang",data:S.c,backgroundColor:"#8a94a6"},{label:"Prospek bulan depan",data:S.nx,backgroundColor:CL}]);
+  table()
+}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function table(){
+  var q=$("q").value.toLowerCase(),fb=$("fb").value,fm=$("fm").value;
+  $("tb").innerHTML=D.filter(function(d){return(!q||(d.id+d.part).toLowerCase().indexOf(q)>-1)&&(fb===""||bk(pct(d))==fb)&&(!fm||d.mc===fm)}).map(function(d){
+    var p=pct(d),b=bk(p),rem=d.qty-d.mass,mcc=d.mc==="Running"?"#22a06b":d.mc==="Idle"?"#8a94a6":"#e8a317";
+    return"<tr><td>"+esc(d.id)+"</td><td>"+esc(d.type)+"</td><td>"+esc(d.part)+'</td><td><span class="tag" style="background:'+mcc+'">'+esc(d.mc)+"</span></td><td>"+fmt(d.qty)+"</td><td>"+fmt(d.mass)+'</td><td><div class="bar"><i style="width:'+Math.min(100,p*100)+"%;background:"+CL[b]+'"></i></div>'+(p*100).toFixed(0)+'%</td><td style="color:'+(rem<0?"var(--c4)":"inherit")+'">'+(rem<0?"over "+fmt(-rem):fmt(rem))+"</td><td>"+fmt(d.fc)+"</td></tr>"}).join("")
+}
+async function refresh(){
+  try{D=await load();$("err").style.display="none";render();
+    $("upd").textContent=D.length+" dies · update "+new Date().toLocaleTimeString("id-ID")}
+  catch(e){$("err").style.display="block";$("err").textContent="Gagal memuat data: "+e.message+(ready?" (menampilkan data terakhir)":"")}
+}
+["q","fb","fm"].forEach(function(i){$(i).addEventListener("input",table)});
+$("rf").onclick=refresh;
+refresh();setInterval(refresh,REFRESH_MS);
+</script>
+</body>
+</html>
