@@ -2,135 +2,374 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<title>Molding Dies Dashboard</title>
+<title>Dies Monitoring Dashboard</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
-:root{--bg:#f5f6f8;--card:#fff;--tx:#1b1f27;--mut:#6b7280;--bd:#e3e6eb;--c1:#22a06b;--c2:#e8a317;--c3:#f08a24;--c4:#d9372f;color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--bg:#12151b;--card:#1b2029;--tx:#e8eaee;--mut:#98a1b0;--bd:#2b323e;color-scheme:dark}}
+:root{--bg:#f5f6f8;--card:#fff;--tx:#1b1f27;--mut:#6b7280;--bd:#e3e6eb;--c1:#22a06b;--c2:#e8c21a;--c3:#f08a24;--c4:#d9372f;--hd:#f2c14e;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#12151b;--card:#1b2029;--tx:#e8eaee;--mut:#98a1b0;--bd:#2b323e;--hd:#8a6a1c;color-scheme:dark}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:14px;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
 main{max-width:1200px;margin:0 auto;padding:14px}
 header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:12px}
 h1{font-size:18px;margin:0}
 .sub{color:var(--mut);font-size:12px}
-button,select,input{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:7px 10px}
-button{cursor:pointer}
+button{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:7px 12px;cursor:pointer}
+button.on{background:var(--c3);border-color:var(--c3);color:#fff;font-weight:600}
 #err{display:none;background:#d9372f22;border:1px solid var(--c4);color:var(--c4);padding:10px;border-radius:8px;margin-bottom:10px}
-.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:10px}
+.g{display:grid;gap:10px;margin-bottom:10px;grid-template-columns:1fr}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px}
-.kpi b{display:block;font-size:24px;margin-top:2px}
-.grid{display:grid;grid-template-columns:1fr;gap:10px;margin-bottom:10px}
-h2{font-size:13px;margin:0 0 8px;color:var(--mut);font-weight:600}
-.cv{position:relative;height:240px}
-.tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
-.tools input{flex:1;min-width:140px}
-.wrap{overflow:auto;max-height:420px}
-table{border-collapse:collapse;width:100%;min-width:760px}
-th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--bd);white-space:nowrap}
-th{position:sticky;top:0;background:var(--card);color:var(--mut);font-weight:600}
-.bar{height:6px;border-radius:3px;background:var(--bd);min-width:70px;overflow:hidden}
-.bar i{display:block;height:100%}
-.tag{padding:2px 8px;border-radius:10px;font-size:12px;color:#fff}
-@media(min-width:760px){.kpis{grid-template-columns:repeat(4,1fr)}.grid{grid-template-columns:1fr 1fr}.grid .wide{grid-column:span 2}}
+.ct{font-size:13px;font-weight:700;background:var(--hd);color:#1b1f27;border-radius:6px;padding:4px 8px;margin:-2px 0 10px;display:flex;justify-content:space-between;gap:8px}
+.date{font-weight:700}
+.nums{display:flex;gap:6px;text-align:center}
+.nums div{flex:1}
+.nums b{display:block;font-size:26px}
+.nums span,.sub2{font-size:11px;color:var(--mut)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center}
+.two b{display:block;font-size:26px}
+.cv{position:relative;height:250px}
+.tabs{display:flex;gap:8px;margin-bottom:10px;align-items:center;flex-wrap:wrap}
+.lg{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;margin-bottom:10px}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px;border:1px solid #8a94a6}
+.lst{max-height:300px;overflow:auto}
+.r{display:grid;grid-template-columns:26px 1fr 96px;gap:6px;align-items:center;padding:4px 0;border-bottom:1px solid var(--bd);font-size:12px}
+.pb{background:var(--c4);color:#fff;border-radius:2px;padding:1px 4px;font-weight:700;font-size:11px;white-space:nowrap}
+.mc{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:12px}
+.mr{display:grid;grid-template-columns:42px 1fr 18px;gap:6px;padding:3px 0;border-bottom:1px solid var(--bd);font-size:12px}
+.mh{font-weight:700;color:var(--mut)}
+@media(min-width:760px){.g.c2{grid-template-columns:1fr 1fr}.g.c4{grid-template-columns:repeat(4,1fr)}}
 </style>
 </head>
 <body>
 <main>
 <header>
-  <div><h1>Molding Dies Dashboard</h1><div class="sub" id="upd">Memuat data…</div></div>
+  <div><h1>Dies Monitoring: Molding &amp; Thermoset</h1><div class="sub" id="upd">Memuat data…</div></div>
   <button id="rf">Refresh sekarang</button>
 </header>
 <div id="err"></div>
-<section class="kpis" id="kpis"></section>
-<section class="grid">
-  <div class="card"><h2>Persentase pemakaian dies (jumlah dies)</h2><div class="cv"><canvas id="c1"></canvas></div></div>
-  <div class="card"><h2>Dies overshoot per tipe: bulan lalu vs sekarang</h2><div class="cv"><canvas id="c2"></canvas></div></div>
-  <div class="card wide"><h2>Prospek bulan depan (berdasarkan forecast)</h2><div class="cv"><canvas id="c3"></canvas></div></div>
+<section class="g c4" id="kpi"></section>
+<div class="tabs"><span class="sub">Tampilkan:</span><span id="tabs"></span></div>
+<section class="g c2">
+  <div class="card"><div class="ct"><span>Remain Dies Overshoot · <span id="selt"></span></span><span class="date dt"></span></div><div class="sub2">Dies Qty over shots base plan (hanya dies Mass Pro)</div><div class="cv"><canvas id="c1"></canvas></div></div>
+  <div class="card"><div class="ct"><span>Dies di atas 100%</span><span class="date dt"></span></div><div class="r mh"><span>No</span><span>Type</span><span>%</span></div><div class="lst" id="ov"></div></div>
 </section>
-<section class="card">
-  <h2>Detail dies</h2>
-  <div class="tools">
-    <input id="q" placeholder="Cari dies / part…">
-    <select id="fb"><option value="">Semua persentase</option><option value="0">&lt;50%</option><option value="1">50–80%</option><option value="2">80–100%</option><option value="3">&gt;100% (overshoot)</option></select>
-    <select id="fm"><option value="">Semua status MC</option><option>Running</option><option>Idle</option><option>Maintenance</option></select>
-  </div>
-  <div class="wrap"><table><thead><tr><th>Dies</th><th>Tipe</th><th>Part name</th><th>Status MC</th><th>Dies qty</th><th>Mass pro</th><th>Persen</th><th>Remain</th><th>Forecast</th></tr></thead><tbody id="tb"></tbody></table></div>
-</section>
+<section class="card" style="margin-bottom:10px"><div class="ct"><span>Pemakaian tertinggi (% shot aktual vs plan)</span><span>garis merah = 100%</span></div><div class="cv"><canvas id="c2"></canvas></div></section>
+<section class="card"><div class="ct"><span>Daftar MC &amp; status</span><span class="date dt"></span></div>
+  <div class="lg" id="lg"></div><div class="mc" id="mc"></div></section>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script>
 // ====== PENGATURAN ======
-var CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQ4h9UwB7Pq65GvoNU1h7UJRBcyHdGt__uwcCpN_MJ_hg0SV2NMEqzKRX-6UMiv6KSVS1td2-kbYhe5/pub?gid=473507580&single=true&output=csv";
-var REFRESH_MS = 60000; // 60 detik
+var CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQz3LMPjl5kaoBt1qUbCXK35qC46zG3C3OD7jOUzp8gtEyz6pCJkGafZTuX33CjfCivf8UHhBpITN36/pub?gid=715558495&single=true&output=csv";
+var REFRESH_MS = 60000;
+var FALLBACK_CSV = `dies_id,kategori,type,mc_no,part_name,status_mc,plan_shot,actual_shot,last_month_pct,forecast_shot,tanggal
+DIE-001,Molding,Q3C BASE #8,1-1,Q3C Base 2AB2 #3,Setting,30000,5951,71,5951,21 Desember 2026
+DIE-002,Molding,TL7 BRACKET (9A-9D),1-2,TL7 Bracket 5AB4 #2,Mass Pro,50000,13307,85,13884,21 Desember 2026
+DIE-003,Molding,TL7 HOLDER (9A-9D),1-3,TL7 Holder 8AK3 #8,Mass Pro,50000,25068,59,26591,21 Desember 2026
+DIE-004,Molding,NK9 BRACKET #9,1-4,NK9 Bracket 2AU1 #4,Mass Pro,50000,65759,88,69047,21 Desember 2026
+DIE-005,Molding,P3V MOVING BLOCK,1-5,P3V Moving Block 6AU6 #3,Mass Pro,60000,84780,62,89019,21 Desember 2026
+DIE-006,Molding,TL7 HOLDER,1-6,TL7 Holder 8AU1 #5,Problem/Repair,30000,7882,67,7882,21 Desember 2026
+DIE-007,Molding,K2R KNOB,1-7,K2R Knob 2AU2 #6,Mass Pro,40000,32126,35,43961,21 Desember 2026
+DIE-008,Molding,K2R COVER,1-8,K2R Cover 3AB5 #4,No Order,50000,40399,89,40399,21 Desember 2026
+DIE-009,Molding,K2R HOLDER,1-9,K2R Holder 1AB8 #9,Problem/Repair,20000,4593,54,4593,21 Desember 2026
+DIE-010,Molding,WS3 BUTTON #9,1-10,WS3 Button 3AK6 #4,Problem/Repair,60000,30553,38,30553,21 Desember 2026
+DIE-011,Molding,RD8 HOLDER #1,1-11,RD8 Holder 3AK5 #2,Mass Pro,60000,7258,68,7884,21 Desember 2026
+DIE-012,Molding,AX2 SPOOL #7,1-12,AX2 Spool 1AK5 #3,Mass Pro,50000,32159,89,35205,21 Desember 2026
+DIE-013,Molding,WS3 MOVING BLOCK (9A-9D),1-13,WS3 Moving Block 9AB6 #6,Mass Pro,20000,4401,93,4508,21 Desember 2026
+DIE-014,Molding,WS3 SPOOL,1-14,WS3 Spool 5AU8 #3,Setting,60000,46579,85,46579,21 Desember 2026
+DIE-015,Molding,TL7 CASE,1-15,TL7 Case 5AB8 #1,Problem/Repair,60000,49828,93,49828,21 Desember 2026
+DIE-016,Molding,WS3 KNOB #2,2-1,WS3 Knob 6AK3 #9,No Order,40000,4576,86,4576,21 Desember 2026
+DIE-017,Molding,P3V BASE (9A-9D),2-2,P3V Base 2AU1 #2,Mass Pro,60000,28431,58,31124,21 Desember 2026
+DIE-018,Molding,Q3C MOVING BLOCK (9A-9D),2-3,Q3C Moving Block 3AB4 #8,Setting,50000,9228,48,9228,21 Desember 2026
+DIE-019,Molding,BY4 SHAFT #8,2-4,BY4 Shaft 2AB3 #6,Mass Pro,30000,5055,35,5411,21 Desember 2026
+DIE-020,Molding,M6R BUTTON,2-5,M6R Button 3AB3 #5,Setting,60000,29119,95,29119,21 Desember 2026
+DIE-021,Molding,CF1 BASE (9A-9D),2-6,CF1 Base 6AB2 #5,No Order,20000,13441,93,13441,21 Desember 2026
+DIE-022,Molding,Q3C SHAFT #1,2-7,Q3C Shaft 9AB9 #5,Mass Pro,40000,5096,47,5161,21 Desember 2026
+DIE-023,Molding,M6R BRACKET (9A-9D),2-8,M6R Bracket 7AU2 #5,Mass Pro,20000,33007,43,34658,21 Desember 2026
+DIE-024,Molding,AX2 KNOB (9A-9D),2-9,AX2 Knob 1AK2 #6,Mass Pro,60000,101318,61,106384,21 Desember 2026
+DIE-025,Molding,Q3C MOVING BLOCK (9A-9D),2-10,Q3C Moving Block 9AK1 #1,Mass Pro,20000,21562,67,22640,21 Desember 2026
+DIE-026,Molding,CF1 BASE #1,2-11,CF1 Base 1AU1 #9,Mass Pro,30000,21394,78,22039,21 Desember 2026
+DIE-027,Molding,CF1 BASE,2-12,CF1 Base 2AB1 #6,Mass Pro,60000,27985,45,29661,21 Desember 2026
+DIE-028,Molding,P3V BRACKET,2-13,P3V Bracket 8AU3 #2,Mass Pro,20000,5055,38,5232,21 Desember 2026
+DIE-029,Molding,Q3C BRACKET #8,2-14,Q3C Bracket 8AB9 #7,Setting,20000,13808,50,13808,21 Desember 2026
+DIE-030,Molding,BY4 SPOOL (9A-9D),2-15,BY4 Spool 9AK4 #6,Mass Pro,20000,2341,50,2401,21 Desember 2026
+DIE-031,Molding,RD8 SHAFT,3-1,RD8 Shaft 6AK9 #4,Setting,30000,6222,44,6222,21 Desember 2026
+DIE-032,Molding,UZ5 BUTTON,3-2,UZ5 Button 8AB5 #9,Mass Pro,40000,3355,42,3709,21 Desember 2026
+DIE-033,Molding,AX2 CASE,3-3,AX2 Case 1AB8 #8,Mass Pro,20000,13828,81,14334,21 Desember 2026
+DIE-034,Molding,TL7 COVER,3-4,TL7 Cover 7AK2 #2,Mass Pro,50000,6849,61,7348,21 Desember 2026
+DIE-035,Molding,TL7 BASE,3-5,TL7 Base 1AB8 #9,Mass Pro,40000,34863,80,46377,21 Desember 2026
+DIE-036,Molding,Q3C SPOOL #5,3-6,Q3C Spool 6AB1 #5,Mass Pro,20000,11014,36,12108,21 Desember 2026
+DIE-037,Molding,AX2 SPOOL,3-7,AX2 Spool 4AB4 #3,Mass Pro,30000,34603,92,36333,21 Desember 2026
+DIE-038,Molding,WS3 BASE,3-8,WS3 Base 5AK5 #2,Mass Pro,60000,9703,45,9940,21 Desember 2026
+DIE-039,Molding,CF1 SPOOL #8,3-9,CF1 Spool 1AU9 #9,Setting,60000,7586,77,7586,21 Desember 2026
+DIE-040,Molding,AX2 SHAFT,3-10,AX2 Shaft 5AU5 #5,Mass Pro,60000,69054,57,72507,21 Desember 2026
+DIE-041,Molding,RD8 BASE #7,3-11,RD8 Base 6AU6 #1,Setting,30000,13978,96,13978,21 Desember 2026
+DIE-042,Molding,AX2 BUTTON,3-12,AX2 Button 5AU9 #8,Mass Pro,20000,28135,68,29542,21 Desember 2026
+DIE-043,Molding,TL7 SHAFT,3-13,TL7 Shaft 4AB9 #8,Setting,20000,4917,97,4917,21 Desember 2026
+DIE-044,Molding,RD8 SHAFT,3-14,RD8 Shaft 4AB8 #5,Mass Pro,50000,37038,86,39399,21 Desember 2026
+DIE-045,Molding,CF1 CASE,3-15,CF1 Case 9AU2 #3,Mass Pro,40000,30506,42,33476,21 Desember 2026
+DIE-046,Molding,P3V CASE (9A-9D),4-1,P3V Case 7AB3 #5,Mass Pro,50000,12152,80,13002,21 Desember 2026
+DIE-047,Molding,WS3 CASE,4-2,WS3 Case 5AU8 #3,Mass Pro,60000,37868,64,42162,21 Desember 2026
+DIE-048,Molding,NK9 BRACKET,4-3,NK9 Bracket 6AK6 #3,Mass Pro,30000,22178,48,24730,21 Desember 2026
+DIE-049,Molding,RD8 BASE #2,4-4,RD8 Base 1AB3 #8,Mass Pro,40000,17803,124,18397,21 Desember 2026
+DIE-050,Molding,Q3C SHAFT,4-5,Q3C Shaft 6AU5 #6,Mass Pro,40000,62466,64,65590,21 Desember 2026
+DIE-051,Molding,TL7 MOVING BLOCK #7,4-6,TL7 Moving Block 2AB6 #5,Mass Pro,30000,6962,68,6992,21 Desember 2026
+DIE-052,Molding,P3V SHAFT,4-7,P3V Shaft 2AB8 #2,Setting,20000,10410,80,10410,21 Desember 2026
+DIE-053,Molding,TL7 BASE,4-8,TL7 Base 5AK6 #1,Mass Pro,20000,1373,88,1442,21 Desember 2026
+DIE-054,Molding,CF1 COVER (9A-9D),4-9,CF1 Cover 8AB3 #3,Mass Pro,50000,48328,63,56490,21 Desember 2026
+DIE-055,Molding,TL7 BASE,4-10,TL7 Base 4AK5 #4,Mass Pro,30000,28377,97,37144,21 Desember 2026
+DIE-056,Molding,TL7 BRACKET (9A-9D),4-11,TL7 Bracket 4AK1 #5,Mass Pro,40000,55371,76,58139,21 Desember 2026
+DIE-057,Molding,WS3 KNOB #4,4-12,WS3 Knob 1AU2 #3,Mass Pro,40000,7015,49,7577,21 Desember 2026
+DIE-058,Molding,Q3C COVER #9,4-13,Q3C Cover 9AB9 #8,Problem/Repair,50000,20002,72,20002,21 Desember 2026
+DIE-059,Molding,UZ5 CASE,4-14,UZ5 Case 3AB9 #8,Mass Pro,50000,39154,90,60186,21 Desember 2026
+DIE-060,Molding,Q3C HOLDER #7,4-15,Q3C Holder 5AK7 #5,Mass Pro,60000,62283,35,65397,21 Desember 2026
+DIE-061,Molding,Q3C MOVING BLOCK,5-1,Q3C Moving Block 5AK6 #4,Mass Pro,40000,22074,45,23562,21 Desember 2026
+DIE-062,Molding,NK9 SHAFT,5-2,NK9 Shaft 6AB6 #6,Setting,20000,14783,48,14783,21 Desember 2026
+DIE-063,Molding,WS3 BUTTON (9A-9D),5-3,WS3 Button 7AU6 #8,Mass Pro,30000,17631,63,17891,21 Desember 2026
+DIE-064,Molding,Q3C CASE (9A-9D),5-4,Q3C Case 3AK5 #5,Mass Pro,40000,55083,56,57837,21 Desember 2026
+DIE-065,Molding,AX2 KNOB,5-5,AX2 Knob 6AU3 #7,Mass Pro,60000,59553,59,68531,21 Desember 2026
+DIE-066,Molding,TL7 HOLDER,5-6,TL7 Holder 3AB7 #9,Mass Pro,30000,13521,74,14231,21 Desember 2026
+DIE-067,Molding,TL7 MOVING BLOCK,5-7,TL7 Moving Block 4AK5 #8,Mass Pro,40000,47747,65,50134,21 Desember 2026
+DIE-068,Molding,AX2 SHAFT,5-8,AX2 Shaft 3AB7 #6,Mass Pro,30000,36213,53,38023,21 Desember 2026
+DIE-069,Molding,AX2 BUTTON,5-9,AX2 Button 5AK9 #4,Mass Pro,40000,27975,65,28374,21 Desember 2026
+DIE-070,Molding,M6R SPOOL #4,5-10,M6R Spool 7AB7 #9,Mass Pro,40000,25965,57,27974,21 Desember 2026
+DIE-071,Molding,M6R MOVING BLOCK #8,5-11,M6R Moving Block 2AB9 #7,Mass Pro,20000,6062,60,6354,21 Desember 2026
+DIE-072,Molding,P3V KNOB,5-12,P3V Knob 9AU4 #3,Setting,30000,5409,93,5409,21 Desember 2026
+DIE-073,Molding,TL7 SHAFT (9A-9D),5-13,TL7 Shaft 4AB9 #1,Mass Pro,20000,8172,89,8732,21 Desember 2026
+DIE-074,Molding,M6R CASE #8,5-14,M6R Case 2AK5 #7,Mass Pro,50000,33871,67,33954,21 Desember 2026
+DIE-075,Molding,WS3 SPOOL #4,5-15,WS3 Spool 3AK7 #9,Mass Pro,40000,37109,79,47125,21 Desember 2026
+DIE-076,Molding,M6R SPOOL (9A-9D),6-1,M6R Spool 5AK7 #8,Mass Pro,60000,82059,71,86162,21 Desember 2026
+DIE-077,Molding,WS3 MOVING BLOCK,6-2,WS3 Moving Block 2AU1 #1,Mass Pro,50000,13128,36,14392,21 Desember 2026
+DIE-078,Molding,UZ5 MOVING BLOCK,6-3,UZ5 Moving Block 3AB9 #4,Mass Pro,50000,27432,96,28749,21 Desember 2026
+DIE-079,Molding,WS3 SPOOL #5,6-4,WS3 Spool 5AK6 #4,Mass Pro,20000,16120,65,23747,21 Desember 2026
+DIE-080,Molding,RD8 KNOB,6-5,RD8 Knob 8AB5 #1,Mass Pro,50000,44962,90,57408,21 Desember 2026
+DIE-081,Molding,RD8 BASE,6-6,RD8 Base 5AU5 #9,Mass Pro,30000,15049,79,15858,21 Desember 2026
+DIE-082,Molding,P3V MOVING BLOCK,6-7,P3V Moving Block 9AU1 #4,Mass Pro,20000,20590,112,21619,21 Desember 2026
+DIE-083,Molding,NK9 BUTTON #1,6-8,NK9 Button 8AK8 #5,Setting,50000,40894,44,40894,21 Desember 2026
+DIE-084,Molding,M6R BUTTON,6-9,M6R Button 3AU1 #4,Mass Pro,30000,15297,71,16751,21 Desember 2026
+DIE-085,Molding,TL7 KNOB #1,6-10,TL7 Knob 4AK8 #3,Problem/Repair,20000,11526,89,11526,21 Desember 2026
+DIE-086,Molding,RD8 BUTTON #3,6-11,RD8 Button 7AB7 #3,Setting,20000,14665,56,14665,21 Desember 2026
+DIE-087,Molding,RD8 COVER,6-12,RD8 Cover 6AU1 #5,Problem/Repair,30000,12502,92,12502,21 Desember 2026
+DIE-088,Molding,UZ5 COVER,6-13,UZ5 Cover 8AK3 #1,Problem/Repair,60000,45813,95,45813,21 Desember 2026
+DIE-089,Molding,BY4 CASE #2,6-14,BY4 Case 5AB9 #6,Problem/Repair,20000,6493,97,6493,21 Desember 2026
+DIE-090,Molding,RD8 SPOOL (9A-9D),6-15,RD8 Spool 7AU2 #3,Mass Pro,50000,69119,39,72574,21 Desember 2026
+DIE-091,Molding,M6R SHAFT,7-1,M6R Shaft 4AB3 #3,Setting,20000,12255,57,12255,21 Desember 2026
+DIE-092,Molding,UZ5 SPOOL (9A-9D),7-2,UZ5 Spool 7AK2 #1,Mass Pro,40000,51683,39,54267,21 Desember 2026
+DIE-093,Molding,RD8 COVER,7-3,RD8 Cover 6AB4 #5,No Order,40000,37498,47,37498,21 Desember 2026
+DIE-094,Molding,NK9 BASE (9A-9D),7-4,NK9 Base 5AU3 #1,Mass Pro,30000,10410,101,11542,21 Desember 2026
+DIE-095,Molding,K2R COVER #8,7-5,K2R Cover 1AB3 #5,Mass Pro,30000,25991,63,33388,21 Desember 2026
+DIE-096,Molding,NK9 SHAFT,7-6,NK9 Shaft 4AB2 #1,Mass Pro,40000,22700,81,24127,21 Desember 2026
+DIE-097,Molding,AX2 SPOOL (9A-9D),7-7,AX2 Spool 4AU9 #9,Mass Pro,50000,40102,55,56587,21 Desember 2026
+DIE-098,Molding,P3V HOLDER #3,7-8,P3V Holder 3AB7 #8,Setting,60000,54027,55,54027,21 Desember 2026
+DIE-099,Molding,AX2 MOVING BLOCK #8,7-9,AX2 Moving Block 1AU4 #9,Mass Pro,30000,10798,43,11103,21 Desember 2026
+DIE-100,Molding,BY4 BASE #9,7-10,BY4 Base 8AU3 #4,Setting,20000,14407,67,14407,21 Desember 2026
+DIE-101,Molding,M6R BASE (9A-9D),7-11,M6R Base 3AU1 #4,Mass Pro,40000,38143,92,44937,21 Desember 2026
+DIE-102,Molding,P3V SHAFT,7-12,P3V Shaft 8AU1 #5,Mass Pro,40000,33831,63,45280,21 Desember 2026
+DIE-103,Molding,WS3 BASE (9A-9D),7-13,WS3 Base 3AU8 #5,Mass Pro,20000,18133,126,22383,21 Desember 2026
+DIE-104,Molding,M6R SPOOL,7-14,M6R Spool 7AU8 #3,Mass Pro,30000,29341,60,33513,21 Desember 2026
+DIE-105,Molding,CF1 MOVING BLOCK,7-15,CF1 Moving Block 4AU5 #9,Mass Pro,30000,18065,85,19582,21 Desember 2026
+DIE-106,Molding,P3V KNOB,8-1,P3V Knob 8AK7 #2,Mass Pro,20000,26204,73,27514,21 Desember 2026
+DIE-107,Molding,NK9 CASE #2,8-2,NK9 Case 6AK2 #4,Mass Pro,60000,25310,49,27020,21 Desember 2026
+DIE-108,Molding,CF1 BRACKET (9A-9D),8-3,CF1 Bracket 6AK8 #9,Mass Pro,50000,74666,35,78400,21 Desember 2026
+DIE-109,Molding,BY4 CASE #9,8-4,BY4 Case 5AB4 #8,Mass Pro,20000,1145,58,1250,21 Desember 2026
+DIE-110,Molding,BY4 COVER,8-5,BY4 Cover 6AK7 #9,Mass Pro,50000,20403,125,22617,21 Desember 2026
+DIE-111,Molding,WS3 KNOB #4,8-6,WS3 Knob 5AK3 #1,Mass Pro,20000,32989,57,34639,21 Desember 2026
+DIE-112,Molding,Q3C MOVING BLOCK,8-7,Q3C Moving Block 6AB4 #8,Mass Pro,40000,47518,76,49894,21 Desember 2026
+DIE-113,Molding,WS3 BASE,8-8,WS3 Base 8AU8 #5,Mass Pro,30000,44802,38,47042,21 Desember 2026
+DIE-114,Molding,AX2 MOVING BLOCK (9A-9D),8-9,AX2 Moving Block 2AB7 #6,Mass Pro,60000,15355,73,15866,21 Desember 2026
+DIE-115,Molding,Q3C BUTTON,8-10,Q3C Button 8AK9 #8,Mass Pro,20000,28982,44,30431,21 Desember 2026
+DIE-116,Molding,Q3C CASE (9A-9D),8-11,Q3C Case 7AB8 #9,Mass Pro,30000,42652,49,44784,21 Desember 2026
+DIE-117,Molding,WS3 BASE,8-12,WS3 Base 2AK4 #3,Mass Pro,20000,29552,65,31029,21 Desember 2026
+DIE-118,Molding,P3V BASE #9,8-13,P3V Base 7AB9 #6,Mass Pro,40000,47120,45,49476,21 Desember 2026
+DIE-119,Molding,CF1 MOVING BLOCK #1,8-14,CF1 Moving Block 2AK5 #8,Mass Pro,50000,20252,95,21852,21 Desember 2026
+DIE-120,Molding,CF1 CASE #8,8-15,CF1 Case 4AK4 #1,Mass Pro,60000,26963,82,28807,21 Desember 2026
+DIE-121,Molding,Q3C CASE,9-1,Q3C Case 5AB1 #5,No Order,40000,30869,76,30869,21 Desember 2026
+DIE-122,Molding,CF1 SPOOL,9-2,CF1 Spool 6AK1 #6,Mass Pro,30000,27347,75,32629,21 Desember 2026
+DIE-123,Molding,P3V HOLDER,9-3,P3V Holder 6AB9 #9,Mass Pro,30000,3082,84,3441,21 Desember 2026
+DIE-124,Molding,K2R BRACKET #2,9-4,K2R Bracket 6AU7 #9,Mass Pro,40000,27829,39,29987,21 Desember 2026
+DIE-125,Molding,M6R MOVING BLOCK,9-5,M6R Moving Block 8AB2 #3,Mass Pro,60000,16401,38,17015,21 Desember 2026
+DIE-126,Molding,M6R MOVING BLOCK (9A-9D),9-6,M6R Moving Block 7AU7 #1,Mass Pro,20000,10438,52,10751,21 Desember 2026
+DIE-127,Molding,BY4 MOVING BLOCK,9-7,BY4 Moving Block 3AK6 #6,Mass Pro,40000,43865,97,46058,21 Desember 2026
+DIE-128,Molding,AX2 HOLDER,9-8,AX2 Holder 6AB8 #7,Mass Pro,30000,27185,53,32669,21 Desember 2026
+DIE-129,Molding,M6R BASE #5,9-9,M6R Base 2AU5 #8,Mass Pro,50000,6419,61,6449,21 Desember 2026
+DIE-130,Molding,BY4 BUTTON #5,9-10,BY4 Button 2AB2 #2,Mass Pro,30000,38531,71,40457,21 Desember 2026
+DIE-131,Molding,M6R BASE (9A-9D),9-11,M6R Base 4AU8 #8,Mass Pro,50000,77386,41,81255,21 Desember 2026
+DIE-132,Molding,AX2 CASE (9A-9D),9-12,AX2 Case 7AB6 #2,Mass Pro,20000,8218,93,8634,21 Desember 2026
+DIE-133,Molding,WS3 KNOB (9A-9D),9-13,WS3 Knob 4AU8 #3,Mass Pro,60000,37729,41,40519,21 Desember 2026
+DIE-134,Molding,BY4 SHAFT (9A-9D),9-14,BY4 Shaft 7AU5 #6,Mass Pro,40000,13546,71,14875,21 Desember 2026
+DIE-135,Molding,RD8 SHAFT,9-15,RD8 Shaft 5AK8 #6,Mass Pro,30000,5208,53,5811,21 Desember 2026
+DIE-136,Molding,Q3C BASE,10-1,Q3C Base 7AU7 #9,Mass Pro,20000,19535,92,22110,21 Desember 2026
+DIE-137,Molding,Q3C MOVING BLOCK,10-2,Q3C Moving Block 6AK9 #6,Mass Pro,30000,24110,78,36336,21 Desember 2026
+DIE-138,Molding,CF1 BUTTON,10-3,CF1 Button 1AK7 #6,No Order,20000,10576,51,10576,21 Desember 2026
+DIE-139,Molding,RD8 BRACKET (9A-9D),10-4,RD8 Bracket 8AB7 #8,Problem/Repair,40000,23817,62,23817,21 Desember 2026
+DIE-140,Molding,CF1 COVER #6,10-5,CF1 Cover 8AU4 #4,Mass Pro,20000,16452,77,20481,21 Desember 2026
+DIE-141,Molding,AX2 SHAFT #8,10-6,AX2 Shaft 9AU4 #2,Mass Pro,50000,39140,112,54648,21 Desember 2026
+DIE-142,Molding,RD8 BRACKET,10-7,RD8 Bracket 8AU1 #3,Mass Pro,50000,74544,77,78271,21 Desember 2026
+DIE-143,Molding,K2R BRACKET,10-8,K2R Bracket 4AU9 #4,Mass Pro,50000,35009,124,37652,21 Desember 2026
+DIE-144,Molding,NK9 COVER,10-9,NK9 Cover 7AB1 #7,Mass Pro,60000,61761,45,64849,21 Desember 2026
+DIE-145,Molding,WS3 BUTTON (9A-9D),10-10,WS3 Button 4AU8 #1,No Order,50000,22672,71,22672,21 Desember 2026
+DIE-146,Molding,AX2 KNOB,10-11,AX2 Knob 9AK1 #7,Mass Pro,60000,98683,133,103617,21 Desember 2026
+DIE-147,Molding,RD8 KNOB,10-12,RD8 Knob 7AU4 #3,Mass Pro,60000,7825,46,8465,21 Desember 2026
+DIE-148,Molding,K2R BASE (9A-9D),10-13,K2R Base 9AK6 #5,Setting,50000,20431,99,20431,21 Desember 2026
+DIE-149,Molding,WS3 COVER,10-14,WS3 Cover 9AB3 #9,Setting,60000,47590,96,47590,21 Desember 2026
+DIE-150,Molding,NK9 HOLDER,10-15,NK9 Holder 3AK9 #2,Setting,50000,6478,79,6478,21 Desember 2026
+DIE-151,Molding,TL7 HOLDER #8,11-1,TL7 Holder 4AB8 #4,Mass Pro,50000,29526,90,31803,21 Desember 2026
+DIE-152,Molding,P3V BASE,11-2,P3V Base 8AB9 #4,Mass Pro,20000,16210,49,23392,21 Desember 2026
+DIE-153,Molding,BY4 BRACKET #4,11-3,BY4 Bracket 5AU1 #4,Mass Pro,50000,21329,96,22299,21 Desember 2026
+DIE-154,Molding,P3V MOVING BLOCK,11-4,P3V Moving Block 9AU5 #2,Mass Pro,50000,30746,114,33983,21 Desember 2026
+DIE-155,Molding,BY4 BASE (9A-9D),11-5,BY4 Base 1AU3 #3,Mass Pro,50000,42590,54,58416,21 Desember 2026
+DIE-156,Molding,RD8 SHAFT,11-6,RD8 Shaft 8AB9 #3,Mass Pro,50000,49440,39,60621,21 Desember 2026
+DIE-157,Molding,TL7 BUTTON (9A-9D),11-7,TL7 Button 6AB3 #8,Mass Pro,50000,36372,43,40449,21 Desember 2026
+DIE-158,Molding,M6R MOVING BLOCK,11-8,M6R Moving Block 7AB8 #3,Problem/Repair,50000,22380,72,22380,21 Desember 2026
+DIE-159,Molding,NK9 BUTTON (9A-9D),11-9,NK9 Button 8AU9 #3,Mass Pro,50000,29095,77,29672,21 Desember 2026
+DIE-160,Molding,Q3C SPOOL,11-10,Q3C Spool 6AB4 #4,Mass Pro,30000,17918,92,18225,21 Desember 2026
+DIE-161,Molding,RD8 BUTTON,11-11,RD8 Button 1AK9 #3,Mass Pro,50000,21800,42,23788,21 Desember 2026
+DIE-162,Molding,CF1 SHAFT #5,11-12,CF1 Shaft 7AB4 #3,Problem/Repair,20000,16057,72,16057,21 Desember 2026
+DIE-163,Molding,BY4 CASE (9A-9D),11-13,BY4 Case 7AK3 #9,Problem/Repair,30000,7415,63,7415,21 Desember 2026
+DIE-164,Molding,P3V MOVING BLOCK,11-14,P3V Moving Block 8AU7 #9,Mass Pro,60000,94340,106,99057,21 Desember 2026
+DIE-165,Molding,P3V KNOB,11-15,P3V Knob 7AK9 #4,Problem/Repair,60000,29025,95,29025,21 Desember 2026
+DIE-166,Molding,M6R BRACKET,12-1,M6R Bracket 4AK5 #3,Mass Pro,20000,15658,60,21215,21 Desember 2026
+DIE-167,Molding,RD8 HOLDER,12-2,RD8 Holder 5AB7 #3,Mass Pro,50000,58063,54,60966,21 Desember 2026
+DIE-168,Molding,TL7 BUTTON,12-3,TL7 Button 1AK5 #7,Mass Pro,20000,12038,104,13219,21 Desember 2026
+DIE-169,Thermoset,AX2 HOLDER (9A-9D),1-1,AX2 Holder 3AU3 #2,Mass Pro,20000,26840,98,28182,21 Desember 2026
+DIE-170,Thermoset,TL7 BASE,1-2,TL7 Base 5AU9 #2,Mass Pro,50000,56717,39,59553,21 Desember 2026
+DIE-171,Thermoset,Q3C SPOOL,1-3,Q3C Spool 4AK2 #1,Mass Pro,40000,24118,43,49793,21 Desember 2026
+DIE-172,Thermoset,WS3 HOLDER,1-4,WS3 Holder 7AU7 #2,Mass Pro,30000,20826,59,33437,21 Desember 2026
+DIE-173,Thermoset,BY4 HOLDER,1-5,BY4 Holder 4AK9 #6,Setting,60000,39917,65,39917,21 Desember 2026
+DIE-174,Thermoset,K2R BASE (9A-9D),1-6,K2R Base 2AU8 #1,Setting,40000,10103,64,10103,21 Desember 2026
+DIE-175,Thermoset,K2R CASE (9A-9D),1-7,K2R Case 6AK8 #9,No Order,40000,16366,50,16366,21 Desember 2026
+DIE-176,Thermoset,BY4 SPOOL,1-8,BY4 Spool 9AU7 #3,Mass Pro,30000,1944,75,2133,21 Desember 2026
+DIE-177,Thermoset,RD8 CASE #9,1-9,RD8 Case 7AU1 #1,Setting,30000,3731,44,3731,21 Desember 2026
+DIE-178,Thermoset,RD8 CASE #3,1-10,RD8 Case 4AK1 #3,Problem/Repair,40000,13020,49,13020,21 Desember 2026
+DIE-179,Thermoset,NK9 BASE #1,1-11,NK9 Base 4AB3 #3,Mass Pro,20000,5200,113,5388,21 Desember 2026
+DIE-180,Thermoset,AX2 BUTTON #5,1-12,AX2 Button 7AB9 #5,Mass Pro,40000,49382,65,51852,21 Desember 2026
+DIE-181,Thermoset,NK9 KNOB,1-13,NK9 Knob 9AB3 #2,Mass Pro,30000,42533,47,44660,21 Desember 2026
+DIE-182,Thermoset,K2R SPOOL,1-14,K2R Spool 4AU3 #2,Mass Pro,20000,28158,42,29566,21 Desember 2026
+DIE-183,Thermoset,RD8 SPOOL #4,1-15,RD8 Spool 9AK2 #4,Setting,20000,11136,36,11136,21 Desember 2026
+DIE-184,Thermoset,WS3 BUTTON,2-1,WS3 Button 9AB7 #6,Problem/Repair,30000,25309,89,25309,21 Desember 2026
+DIE-185,Thermoset,WS3 BASE,2-2,WS3 Base 5AK3 #2,Problem/Repair,30000,27724,84,27724,21 Desember 2026
+DIE-186,Thermoset,BY4 COVER,2-3,BY4 Cover 9AU8 #5,Mass Pro,50000,67146,63,70504,21 Desember 2026
+DIE-187,Thermoset,Q3C KNOB,2-4,Q3C Knob 1AK4 #1,Mass Pro,30000,28735,40,36317,21 Desember 2026
+DIE-188,Thermoset,CF1 SHAFT (9A-9D),2-5,CF1 Shaft 7AB1 #7,Setting,50000,38536,47,38536,21 Desember 2026
+DIE-189,Thermoset,Q3C SHAFT #6,2-6,Q3C Shaft 5AK8 #8,Mass Pro,20000,30114,63,31620,21 Desember 2026
+DIE-190,Thermoset,WS3 KNOB,2-7,WS3 Knob 1AK4 #4,Mass Pro,30000,14722,86,14781,21 Desember 2026
+DIE-191,Thermoset,M6R SPOOL,2-8,M6R Spool 2AB2 #3,Setting,60000,8700,82,8700,21 Desember 2026
+DIE-192,Thermoset,Q3C BRACKET,2-9,Q3C Bracket 6AB6 #6,Mass Pro,40000,46811,43,49151,21 Desember 2026
+DIE-193,Thermoset,WS3 MOVING BLOCK #5,2-10,WS3 Moving Block 1AK1 #8,Mass Pro,20000,19857,57,22789,21 Desember 2026
+DIE-194,Thermoset,M6R BASE (9A-9D),2-11,M6R Base 1AU5 #9,Setting,50000,9824,82,9824,21 Desember 2026
+DIE-195,Thermoset,BY4 CASE (9A-9D),2-12,BY4 Case 2AB9 #8,Mass Pro,40000,47906,131,50302,21 Desember 2026
+DIE-196,Thermoset,WS3 BASE,2-13,WS3 Base 5AU4 #8,Setting,30000,14304,68,14304,21 Desember 2026
+DIE-197,Thermoset,K2R CASE #5,2-14,K2R Case 1AK5 #9,Mass Pro,40000,27919,112,47880,21 Desember 2026
+DIE-198,Thermoset,CF1 BRACKET (9A-9D),2-15,CF1 Bracket 4AB4 #2,Mass Pro,50000,13999,92,14744,21 Desember 2026
+DIE-199,Thermoset,BY4 CASE,3-1,BY4 Case 8AU2 #1,Mass Pro,30000,18849,88,34545,21 Desember 2026
+DIE-200,Thermoset,NK9 BASE #2,3-2,NK9 Base 9AK1 #3,Mass Pro,20000,25038,135,26290,21 Desember 2026
+DIE-201,Thermoset,RD8 BUTTON,3-3,RD8 Button 1AK1 #5,Setting,20000,10775,59,10775,21 Desember 2026
+DIE-202,Thermoset,WS3 BASE,3-4,WS3 Base 4AU1 #8,Mass Pro,30000,43120,37,45276,21 Desember 2026
+DIE-203,Thermoset,UZ5 BUTTON,3-5,UZ5 Button 8AB9 #2,Mass Pro,20000,27407,90,28778,21 Desember 2026
+DIE-204,Thermoset,WS3 HOLDER (9A-9D),3-6,WS3 Holder 8AU2 #8,Problem/Repair,20000,11672,49,11672,21 Desember 2026
+DIE-205,Thermoset,K2R BASE #8,3-7,K2R Base 8AU2 #5,Mass Pro,30000,8890,66,9038,21 Desember 2026
+DIE-206,Thermoset,CF1 SPOOL (9A-9D),3-8,CF1 Spool 9AK4 #4,Mass Pro,40000,52511,85,55137,21 Desember 2026
+DIE-207,Thermoset,TL7 SHAFT,3-9,TL7 Shaft 4AB8 #7,Setting,60000,48026,68,48026,21 Desember 2026
+DIE-208,Thermoset,Q3C BUTTON,3-10,Q3C Button 3AK9 #9,No Order,20000,8294,63,8294,21 Desember 2026
+DIE-209,Thermoset,BY4 COVER,3-11,BY4 Cover 6AB2 #8,Mass Pro,20000,7934,41,8559,21 Desember 2026
+DIE-210,Thermoset,P3V BASE #2,3-12,P3V Base 5AK5 #8,Setting,40000,35786,73,35786,21 Desember 2026
+DIE-211,Thermoset,K2R HOLDER,3-13,K2R Holder 8AU4 #8,Mass Pro,60000,71506,56,75081,21 Desember 2026
+DIE-212,Thermoset,UZ5 KNOB,3-14,UZ5 Knob 1AK9 #8,Mass Pro,50000,3885,98,3945,21 Desember 2026
+DIE-213,Thermoset,AX2 COVER,3-15,AX2 Cover 8AK4 #3,Mass Pro,30000,11805,65,12060,21 Desember 2026
+DIE-214,Thermoset,BY4 SPOOL,4-1,BY4 Spool 8AB9 #8,Mass Pro,50000,83723,53,87909,21 Desember 2026
+DIE-215,Thermoset,TL7 KNOB (9A-9D),4-2,TL7 Knob 4AU7 #3,Mass Pro,40000,15616,37,16376,21 Desember 2026
+DIE-216,Thermoset,AX2 COVER #9,4-3,AX2 Cover 2AK8 #4,Problem/Repair,60000,47474,95,47474,21 Desember 2026
+DIE-217,Thermoset,RD8 MOVING BLOCK,4-4,RD8 Moving Block 2AU5 #5,Mass Pro,30000,26928,72,31782,21 Desember 2026
+DIE-218,Thermoset,P3V BUTTON (9A-9D),4-5,P3V Button 6AB1 #3,Mass Pro,30000,11331,61,11536,21 Desember 2026
+DIE-219,Thermoset,WS3 SPOOL #6,4-6,WS3 Spool 7AB8 #1,Problem/Repair,20000,14388,63,14388,21 Desember 2026
+DIE-220,Thermoset,BY4 CASE,4-7,BY4 Case 6AK6 #5,Setting,50000,46606,36,46606,21 Desember 2026
+DIE-221,Thermoset,M6R CASE,4-8,M6R Case 6AB4 #2,Mass Pro,20000,23151,47,24308,21 Desember 2026
+DIE-222,Thermoset,UZ5 SPOOL,4-9,UZ5 Spool 6AU4 #5,Mass Pro,20000,27408,86,28779,21 Desember 2026
+DIE-223,Thermoset,AX2 BUTTON,4-10,AX2 Button 6AK3 #1,Mass Pro,60000,49031,60,70317,21 Desember 2026
+DIE-224,Thermoset,WS3 KNOB,4-11,WS3 Knob 1AU5 #6,Problem/Repair,30000,23258,83,23258,21 Desember 2026
+DIE-225,Thermoset,BY4 SPOOL,4-12,BY4 Spool 1AB1 #4,Setting,40000,22634,72,22634,21 Desember 2026
+DIE-226,Thermoset,BY4 CASE #3,4-13,BY4 Case 3AB1 #4,Setting,60000,12753,86,12753,21 Desember 2026
+DIE-227,Thermoset,TL7 BRACKET (9A-9D),4-14,TL7 Bracket 1AK5 #4,Mass Pro,30000,17154,131,30693,21 Desember 2026
+DIE-228,Thermoset,RD8 HOLDER,4-15,RD8 Holder 1AB7 #1,No Order,60000,35474,98,35474,21 Desember 2026
+DIE-229,Thermoset,TL7 SHAFT,5-1,TL7 Shaft 6AB6 #7,Mass Pro,60000,4696,79,5137,21 Desember 2026
+DIE-230,Thermoset,M6R BRACKET (9A-9D),5-2,M6R Bracket 3AK2 #3,Mass Pro,40000,64313,70,67529,21 Desember 2026
+DIE-231,Thermoset,AX2 BUTTON (9A-9D),5-3,AX2 Button 5AK5 #5,Mass Pro,60000,54260,51,66899,21 Desember 2026
+DIE-232,Thermoset,TL7 HOLDER,5-4,TL7 Holder 5AU3 #6,Setting,60000,18075,99,18075,21 Desember 2026
+DIE-233,Thermoset,M6R KNOB #1,5-5,M6R Knob 3AU8 #2,Problem/Repair,40000,12329,64,12329,21 Desember 2026
+DIE-234,Thermoset,K2R HOLDER,5-6,K2R Holder 7AK8 #5,Mass Pro,40000,14781,81,15956,21 Desember 2026
+DIE-235,Thermoset,P3V BRACKET (9A-9D),5-7,P3V Bracket 7AK6 #4,Mass Pro,20000,19732,51,21738,21 Desember 2026
+DIE-236,Thermoset,NK9 SHAFT (9A-9D),5-8,NK9 Shaft 5AU7 #1,Mass Pro,50000,72387,62,76006,21 Desember 2026
+DIE-237,Thermoset,Q3C SPOOL,5-9,Q3C Spool 5AB5 #7,Mass Pro,50000,58057,91,60960,21 Desember 2026
+DIE-238,Thermoset,M6R HOLDER,5-10,M6R Holder 4AK5 #8,Setting,20000,3307,43,3307,21 Desember 2026
+DIE-239,Thermoset,CF1 SPOOL,5-11,CF1 Spool 9AU2 #9,Mass Pro,20000,10006,94,24368,21 Desember 2026
+DIE-240,Thermoset,AX2 HOLDER,5-12,AX2 Holder 9AK1 #5,Setting,20000,14894,41,14894,21 Desember 2026
+DIE-241,Thermoset,Q3C COVER,5-13,Q3C Cover 8AU3 #1,Problem/Repair,60000,52949,37,52949,21 Desember 2026
+DIE-242,Thermoset,P3V BUTTON #4,5-14,P3V Button 9AB6 #1,Setting,20000,5396,98,5396,21 Desember 2026`;
 // ========================
-
-var CL=["#22a06b","#e8a317","#f08a24","#d9372f"],BL=["<50%","50–80%","80–100%",">100%"];
-var D=[],ch={},ready=false;
+var ST={"Mass Pro":"#22a06b","Setting":"#e8c21a","Problem/Repair":"#d9372f","No Order":"#000000"};
+var CL=["#9ec5e8","#e8c21a","#f08a24","#d9372f"],BL=["<50%","50–80%","80–100%",">100%"];
+var MO=["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
+var D=[],DATE="",SEL="",ch={},ready=false;
 var $=function(i){return document.getElementById(i)};
-var fmt=function(n){return n.toLocaleString("id-ID")};
-function pct(d){return d.mass/d.qty}
+function pct(d){return d.act/d.plan}
 function bk(v){return v<.5?0:v<.8?1:v<=1?2:3}
-
-function parseCSV(t){
-  var rows=[],row=[],cur="",q=false;
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function stKey(s){var l=String(s||"").toLowerCase();return l.indexOf("mass")>-1?"Mass Pro":l.indexOf("setting")>-1?"Setting":(l.indexOf("problem")>-1||l.indexOf("repair")>-1)?"Problem/Repair":l.indexOf("order")>-1?"No Order":String(s||"")}
+function fd(s){var m;s=String(s||"").trim();
+  if(m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))return +m[3]+" "+MO[m[2]-1];
+  if(m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/))return +m[1]+" "+MO[m[2]-1];
+  return s.replace(/ \d{4}$/,"")}
+function parseCSV(t){var rows=[],row=[],cur="",q=false;
   for(var i=0;i<t.length;i++){var c=t[i];
     if(q){if(c==='"'){if(t[i+1]==='"'){cur+='"';i++}else q=false}else cur+=c}
-    else if(c==='"')q=true;
-    else if(c===","){row.push(cur);cur=""}
-    else if(c==="\n"){row.push(cur);rows.push(row);row=[];cur=""}
-    else if(c!=="\r")cur+=c}
-  if(cur||row.length){row.push(cur);rows.push(row)}
-  return rows
-}
-function num(v){return +String(v||"0").replace(/[^0-9.\-]/g,"")||0}
-async function load(){
-  var res=await fetch(CSV_URL+"&t="+Date.now());
-  if(!res.ok)throw new Error("HTTP "+res.status);
-  var rows=parseCSV(await res.text()),head=rows.shift().map(function(h){return h.trim()});
-  var need=["dies_id","type","part_name","status_mc","dies_qty","mass_pro","pm_month","forecast"];
-  need.forEach(function(n){if(head.indexOf(n)<0)throw new Error("Kolom '"+n+"' tidak ditemukan di sheet")});
-  return rows.filter(function(r){return r.length>1&&r[0]}).map(function(r){
-    var o={};head.forEach(function(h,i){o[h]=r[i]});
-    return{id:o.dies_id,type:o.type,part:o.part_name,mc:o.status_mc,qty:num(o.dies_qty)||1,mass:num(o.mass_pro),pm:num(o.pm_month),fc:num(o.forecast)}})
-}
-function counts(fn){var a=[0,0,0,0];D.forEach(function(d){a[bk(fn(d))]++});return a}
-function stats(){
-  var types=[];D.forEach(function(d){if(types.indexOf(d.type)<0)types.push(d.type)});types.sort();
-  return{types:types,c:counts(pct),prev:counts(function(d){return(d.mass-d.pm)/d.qty}),nx:counts(function(d){return(d.mass+d.fc)/d.qty}),
-    ty:types.map(function(t){return D.filter(function(d){return d.type===t&&pct(d)>1}).length}),
-    tyl:types.map(function(t){return D.filter(function(d){return d.type===t&&(d.mass-d.pm)/d.qty>1}).length})}
-}
-function mk(id,type,opt){
-  ch[id]=new Chart($(id),{type:type,data:{labels:[],datasets:[]},options:Object.assign({responsive:true,maintainAspectRatio:false,plugins:{legend:{position:"bottom",labels:{color:"#8a94a6"}}}},opt||{})})
-}
-function setC(id,labels,sets){ch[id].data.labels=labels;ch[id].data.datasets=sets;ch[id].update()}
+    else if(c==='"')q=true;else if(c===","){row.push(cur);cur=""}
+    else if(c==="\n"){row.push(cur);rows.push(row);row=[];cur=""}else if(c!=="\r")cur+=c}
+  if(cur||row.length){row.push(cur);rows.push(row)}return rows}
+function num(v){var t=String(v||"0").trim().replace(/[^0-9.,\-]/g,"");
+  if(/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(t))t=t.replace(/\./g,"").replace(",",".");
+  else if(/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(t))t=t.replace(/,/g,"");else t=t.replace(",",".");
+  return parseFloat(t)||0}
+function build(text){
+  var rows=parseCSV(text),head=rows.shift().map(function(h){return h.trim()});
+  ["dies_id","kategori","type","mc_no","part_name","status_mc","plan_shot","actual_shot","last_month_pct","forecast_shot"].forEach(function(n){if(head.indexOf(n)<0)throw new Error("Kolom '"+n+"' tidak ditemukan di sheet")});
+  var out=[];DATE="";
+  rows.forEach(function(r){if(r.length<2||!r[0])return;var o={};head.forEach(function(h,i){o[h]=r[i]});
+    if(!DATE&&o.tanggal)DATE=fd(o.tanggal);
+    out.push({id:o.dies_id,cat:(o.kategori||"").trim(),type:o.type,mc:o.mc_no,part:o.part_name,st:stKey(o.status_mc),plan:num(o.plan_shot)||1,act:num(o.actual_shot),lm:num(o.last_month_pct),fc:num(o.forecast_shot)})});
+  return out}
+async function load(){var res=await fetch(CSV_URL+"&t="+Date.now());if(!res.ok)throw new Error("HTTP "+res.status);return build(await res.text())}
+function cats(){var a=[];D.forEach(function(d){if(a.indexOf(d.cat)<0)a.push(d.cat)});return a.sort()}
+function mp(l){return l.filter(function(d){return d.st==="Mass Pro"})}
+function kpi(c){var l=D.filter(function(d){return d.cat===c}),m=mp(l);
+  return{c:c,q:l.length,m:m.length,p:l.length?Math.round(m.length/l.length*100):0,lm:l.filter(function(d){return d.lm>100}).length,pr:m.filter(function(d){return pct(d)<=1&&d.fc/d.plan>1}).length}}
+function mk(id,type,opt){ch[id]=new Chart($(id),{type:type,data:{labels:[],datasets:[]},options:Object.assign({responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}},opt||{})})}
+function nat(a,b){var x=a.mc.split("-"),y=b.mc.split("-");return (x[0]-y[0])||(x[1]-y[1])||0}
 function render(){
-  var S=stats();
-  var t=[["Total dies",D.length,""],["Overshoot (>100%)",S.c[3],"color:var(--c4)"],["Overshoot bulan lalu",S.prev[3],""],["Prospek overshoot bulan depan",S.nx[3],"color:var(--c3)"]];
-  $("kpis").innerHTML=t.map(function(x){return'<div class="card kpi"><span class="sub">'+x[0]+'</span><b style="'+x[2]+'">'+x[1]+'</b></div>'}).join("");
-  if(!ready){
-    var sc={scales:{y:{beginAtZero:true,ticks:{precision:0}}}};
-    mk("c1","doughnut",{cutout:"60%"});mk("c2","bar",sc);mk("c3","bar",sc);ready=true}
-  setC("c1",BL,[{data:S.c,backgroundColor:CL,borderWidth:0}]);
-  setC("c2",S.types,[{label:"Bulan lalu",data:S.tyl,backgroundColor:"#8a94a6"},{label:"Sekarang",data:S.ty,backgroundColor:CL[3]}]);
-  setC("c3",BL,[{label:"Sekarang",data:S.c,backgroundColor:"#8a94a6"},{label:"Prospek bulan depan",data:S.nx,backgroundColor:CL}]);
-  table()
-}
-function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
-function table(){
-  var q=$("q").value.toLowerCase(),fb=$("fb").value,fm=$("fm").value;
-  $("tb").innerHTML=D.filter(function(d){return(!q||(d.id+d.part).toLowerCase().indexOf(q)>-1)&&(fb===""||bk(pct(d))==fb)&&(!fm||d.mc===fm)}).map(function(d){
-    var p=pct(d),b=bk(p),rem=d.qty-d.mass,mcc=d.mc==="Running"?"#22a06b":d.mc==="Idle"?"#8a94a6":"#e8a317";
-    return"<tr><td>"+esc(d.id)+"</td><td>"+esc(d.type)+"</td><td>"+esc(d.part)+'</td><td><span class="tag" style="background:'+mcc+'">'+esc(d.mc)+"</span></td><td>"+fmt(d.qty)+"</td><td>"+fmt(d.mass)+'</td><td><div class="bar"><i style="width:'+Math.min(100,p*100)+"%;background:"+CL[b]+'"></i></div>'+(p*100).toFixed(0)+'%</td><td style="color:'+(rem<0?"var(--c4)":"inherit")+'">'+(rem<0?"over "+fmt(-rem):fmt(rem))+"</td><td>"+fmt(d.fc)+"</td></tr>"}).join("")
-}
+  var cs=cats();if(cs.indexOf(SEL)<0)SEL=cs.indexOf("Thermoset")>-1?"Thermoset":cs[0];
+  var K=cs.map(kpi),h="";
+  K.forEach(function(k){h+='<div class="card"><div class="ct"><span>'+esc(k.c)+' Dies</span></div><div class="nums"><div><b>'+k.q+'</b><span>Dies Qty</span></div><div><b>'+k.m+'</b><span>Dies Mass Pro</span></div><div><b>'+k.p+'%</b><span>%</span></div></div></div>'});
+  h+='<div class="card"><div class="ct"><span>Die Overshoot Last Month</span></div><div class="two">'+K.map(function(k){return'<div><b style="color:var(--c4)">'+k.lm+'</b><span class="sub2">'+esc(k.c)+'</span></div>'}).join("")+'</div></div>';
+  h+='<div class="card"><div class="ct"><span>Dies Prospect (base on Forecast)</span></div><div class="two">'+K.map(function(k){return'<div><b style="color:var(--c3)">'+k.pr+'</b><span class="sub2">'+esc(k.c)+'</span></div>'}).join("")+'</div></div>';
+  $("kpi").innerHTML=h;
+  $("tabs").innerHTML=cs.map(function(c){return'<button class="'+(c===SEL?"on":"")+'" data-c="'+esc(c)+'">'+esc(c)+'</button> '}).join("");
+  [].forEach.call($("tabs").querySelectorAll("button"),function(b){b.onclick=function(){SEL=b.getAttribute("data-c");render()}});
+  [].forEach.call(document.querySelectorAll(".dt"),function(e){e.textContent=DATE});
+  $("selt").textContent=SEL;
+  var L=D.filter(function(d){return d.cat===SEL}),M=mp(L),cnt=[0,0,0,0];M.forEach(function(d){cnt[bk(pct(d))]++});
+  if(!ready){mk("c1","bar",{scales:{y:{beginAtZero:true,ticks:{precision:0}}}});mk("c2","bar",{scales:{y:{beginAtZero:true}}});ready=true}
+  ch.c1.data.labels=BL;ch.c1.data.datasets=[{data:cnt,backgroundColor:CL}];ch.c1.update();
+  var top=M.slice().sort(function(a,b){return pct(b)-pct(a)}).slice(0,12);
+  ch.c2.data.labels=top.map(function(d){return d.type});
+  ch.c2.data.datasets=[{type:"bar",data:top.map(function(d){return Math.round(pct(d)*100)}),backgroundColor:"#3b7dd8"},{type:"line",data:top.map(function(){return 100}),borderColor:"#d9372f",pointRadius:0,borderWidth:2}];ch.c2.update();
+  var ov=M.filter(function(d){return pct(d)>1}).sort(function(a,b){return pct(b)-pct(a)});
+  $("ov").innerHTML=ov.map(function(d,i){var p=Math.round(pct(d)*100);return'<div class="r"><span>'+(i+1)+'</span><span>'+esc(d.type)+'</span><span><span class="pb" style="display:inline-block;width:'+Math.min(100,p/2)+'%">'+p+'%</span></span></div>'}).join("")||'<div class="sub">Tidak ada dies di atas 100%</div>';
+  $("lg").innerHTML=Object.keys(ST).map(function(s){return'<span><i class="dot" style="background:'+ST[s]+'"></i>'+s+': <b>'+L.filter(function(d){return d.st===s}).length+'</b></span>'}).join("");
+  var g={};L.slice().sort(nat).forEach(function(d){var k=d.mc.split("-")[0];(g[k]=g[k]||[]).push(d)});
+  $("mc").innerHTML=Object.keys(g).map(function(k){return'<div><div class="mr mh"><span>Mc No</span><span>Parts Name</span><span></span></div>'+g[k].map(function(d){return'<div class="mr"><span>'+esc(d.mc)+'</span><span>'+esc(d.part)+'</span><span><i class="dot" style="background:'+(ST[d.st]||"#888")+'"></i></span></div>'}).join("")+'</div>'}).join("")}
 async function refresh(){
-  try{D=await load();$("err").style.display="none";render();
-    $("upd").textContent=D.length+" dies · update "+new Date().toLocaleTimeString("id-ID")}
-  catch(e){$("err").style.display="block";$("err").textContent="Gagal memuat data: "+e.message+(ready?" (menampilkan data terakhir)":"")}
-}
-["q","fb","fm"].forEach(function(i){$(i).addEventListener("input",table)});
-$("rf").onclick=refresh;
-refresh();setInterval(refresh,REFRESH_MS);
+  try{D=await load();$("err").style.display="none";render();$("upd").textContent=D.length+" dies · diperbarui "+new Date().toLocaleTimeString("id-ID")}
+  catch(e){if(!D.length){D=build(FALLBACK_CSV);render();$("upd").textContent="MODE CONTOH · "+D.length+" dies (bukan data Sheets)"}
+    $("err").style.display="block";$("err").textContent="Tidak bisa terhubung ke Google Sheets ("+e.message+"). Yang tampil adalah data contoh bawaan."}}
+$("rf").onclick=refresh;refresh();setInterval(refresh,REFRESH_MS);
 </script>
 </body>
 </html>
