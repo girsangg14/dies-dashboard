@@ -132,10 +132,10 @@ function render(){
   $("selt").textContent=name(SEL);
   var L=D.filter(function(d){return run(d)&&d.cat===SEL}).sort(function(a,b){return b.tp-a.tp});
   $("ov").innerHTML=L.filter(function(d){return d.pp>100}).sort(function(a,b){return b.pp-a.pp}).map(function(d,i){return'<div class="r"><span>'+(i+1)+'</span><span>'+esc(d.part)+'</span><span><span class="pb">'+fmt(Math.round(d.pp))+'%</span></span></div>'}).join("")||"Tidak ada periodic di atas 100%";
-  var all=D.filter(function(d){return d.cat===SEL&&(hasSt||d.active)}),col={"Mass Pro":"#22a06b","Setting":"#e8c21a","Problem/Repair":"#d9372f","No Order":"#000"};
+  var all=D.filter(function(d){return d.cat===SEL&&(hasSt||d.active)}),col={"Mass Pro":"#22a06b","Setting":"#e8c21a","Problem/Repair":"#d9372f"};
   $("lg").innerHTML=Object.keys(col).map(function(k){return'<span><i class="dot" style="background:'+col[k]+'"></i>'+k+': <b>'+(hasSt?all.filter(function(d){return d.st===k}).length:"–")+'</b></span>'}).join("");
   $("note").textContent=hasSt?"":"MC No dan status belum diisi di DT Data (kolom K dan L).";
-  $("mc").innerHTML=all.sort(function(a,b){return a.mc.localeCompare(b.mc,"id",{numeric:true})}).map(function(d){return'<div class="mr"><span>'+esc(d.mc||"–")+'</span><span>'+esc(d.part)+'</span><span><i class="dot" style="background:'+(col[d.st]||"#aaa")+'"></i></span></div>'}).join("");
+  $("mc").innerHTML=all.sort(function(a,b){return a.mc.localeCompare(b.mc,"id",{numeric:true})}).map(function(d){return'<div class="mr"><span>'+esc(d.mc||"–")+'</span><span>'+esc(d.part)+'</span><span><i class="dot" style="background:'+(col[d.st]||(d.st==="No Order"?"transparent":"#aaa"))+'"></i></span></div>'}).join("");
   if(!window.Chart)return;
   var n=[0,0,0,0];D.filter(function(d){return d.cat===SEL}).forEach(function(d){n[d.pp<50?0:d.pp<80?1:d.pp<=100?2:3]++});
   chart("c1",["<50%","50–80%","80–100%",">100%"],[{data:n,backgroundColor:["#9ec5e8","#e8c21a","#f08a24","#d9372f"]}]);
