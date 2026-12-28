@@ -132,7 +132,7 @@ async function refresh(){
   catch(e){$("err").textContent="Gagal membaca tab "+TAB+": "+e.message+". Cek akses share: Anyone with the link (Viewer)."}}
 $("rf").onclick=refresh;refresh();setInterval(refresh,REFRESH_MS);
 
-// ===== Top 10 Working Days (tab "Top 10"). Cadangan: angka dari screenshot =====
+// ===== Top 10 Working Days (tab "Top 10").
 function parseList(t){return t.split(";").map(function(x){var a=x.split("|");return{n:a[0],d:+a[1],s:21}})}
 var BACKUP=[parseList("C8EA CASE R|27.7;G2RN-1E GU Base|27.2;G2RN-1-GU Spool DC|17.5;G2RN-1-GU Spool DC|17.5;G2RN-2 Base|17.5;G2R 2 CASE|16.3;G6RL Base|14.7;MY4 GU5 Spool|12.5;D3V Case NO|11.9;G2R-24 Case|11.8"),
   parseList("COVER B GW Z-15|26.3;CASE AS-Z-15G-B #2|24.3;CASE AS-Z-15G-B #3|22.5;COVER SS #8|22.1;COVER SS #8|22.1;VN CASE A #3|21.9;CASE SS #10|19.4;CASE SS #8|19.4;VN COVER A #3|18.0;LY2 Base Assy|15.2")];
