@@ -39,6 +39,7 @@ th{position:sticky;top:0;background:var(--card)}
 .r{display:grid;grid-template-columns:28px 1fr 100px;gap:6px;padding:4px 0;border-bottom:1px solid var(--bd);font-size:12px}
 .pb{display:inline-block;background:var(--red);color:#fff;border-radius:2px;padding:1px 4px;font-weight:700;font-size:11px;white-space:nowrap}
 @media(min-width:760px){.kp{grid-template-columns:repeat(4,1fr)}}
+@media(min-width:760px){.g.t10{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -56,7 +57,7 @@ th{position:sticky;top:0;background:var(--card)}
 </div>
 <div class="card"><div class="ct">Pemakaian tertinggi (% Die Total vs Die Life), garis merah = 100%</div><div class="cv"><canvas id="c2"></canvas></div><div class="sub">Nilai di atas 10.000% tidak digambar.</div></div>
 <div class="sub" id="tsrc" style="margin-top:10px">Memuat Top 10…</div>
-<div class="g">
+<div class="g t10">
   <div class="card"><div class="ct">Top 10 Working Days (Molding)</div><div class="cv"><canvas id="w0"></canvas></div></div>
   <div class="card"><div class="ct">Top 10 Working Days (Thermoset)</div><div class="cv"><canvas id="w1"></canvas></div></div>
   <div class="card sc" id="t0"></div>
@@ -68,7 +69,7 @@ th{position:sticky;top:0;background:var(--card)}
 <script>
 var SHEET_ID="14OqLcRFQ5R85lX7W8MD2lVz1a91qQeXl0TDoD6dIZNQ", TAB="DT Data", REFRESH_MS=60000;
 // Part yang ditampilkan. Kosongkan jadi [] untuk menampilkan semua baris DT Data.
-var PARTS=["G7L SPACER 2AT/J", "LY2 MOVING BLOCK", "MY4 GU5 SPOOL", "G2R-1/1A/1AH BASE (9A-9D)", "G2R-1/1A/1AH BASE (10A-10H)", "G2R-1E/1AE BASE (9A-9H)", "G2R-1E/1AE BASE (6A-6D)", "G2R-1E/1AE BASE (4A-4D)", "G2R-1E/1AE BASE (10A-10H)", "G2R-2 BASE #13", "G2R-1-GU -DC SPOOL #3", "G2R-1-GU -DC SPOOL #4", "G2R 2 CASE #13", "D3V CASE NO #5", "D3D Cover #3", "A8L Case C1A", "C8EA Case R/L", "H3CR KNOB DIAL", "H3CR SHAFT KNOP", "H3CRF CASE FRONT", "E3Z SHAFT VOLUME", "E3Z GUIDE INDICATOR", "E5CC KEY SWITCH", "E5CC Terminal 1 & 2", "H3Y/N Knob Assy", "MY4 HOLDER-H3Y #3-4", "Z CASE AS-Z-15G-B (Die 2)", "Z CASE AS-Z-15G-B (Die 3)", "VN CASE A OLD", "VN CASE A #3 NEW", "VN CASE A #3 NEW x", "SS CASE SS #9", "SS CASE SS #10", "SS COVER SS #8", "SS COVER SS #9", "SS COVER SS #10", "LY2 BASE ASSY", "LY4 BASE ASSY"];
+var PARTS=[];
 function key(v){return String(v).replace(/\s+/g," ").trim().toLowerCase()}
 var D=[],SEL="Thermoset",ch={};
 var $=function(i){return document.getElementById(i)};
@@ -96,12 +97,12 @@ function opt(c){return c&&c.v!=null&&c.v!==""}
 function build(rows){
   if(!rows.some(function(r){return String(val(r.c[1])).trim()==="Part Name"}))throw new Error("header 'Part Name' tidak ada di kolom C");
   var keys=PARTS.map(key);
-  return rows.filter(function(r){return /mou?lding|thermoset/i.test(val(r.c[0]))&&(!keys.length||keys.indexOf(key(val(r.c[1])))>-1)}).map(function(r){var c=r.c,life=num(c[3]),total=num(c[4]);
+  return rows.filter(function(r){return /mou?lding|thermoset/i.test(val(r.c[0]))&&String(val(r.c[1])).trim()!==""&&(!keys.length||keys.indexOf(key(val(r.c[1])))>-1)}).map(function(r){var c=r.c,life=num(c[3]),total=num(c[4]);
     return{cat:/thermo/i.test(c[0].v)?"Thermoset":"Moulding",part:String(val(c[1])),active:/^yes$/i.test(String(val(c[2])).trim()),life:life,tp:life?total/life*100:0,
-      pp:pc(c[7]),wh:opt(c[8])?num(c[8]):null,mc:String(val(c[9])),st:stKey(val(c[10])),lm:opt(c[11])?pc(c[11]):null,fc:opt(c[12])?num(c[12]):null}})}
+      pp:pc(c[7]),wh:/\d/.test(val(c[8]))?num(c[8]):null,mc:String(val(c[9])),st:stKey(val(c[10])),lm:opt(c[11])?pc(c[11]):null,fc:opt(c[12])?num(c[12]):null}})}
 function chart(id,labels,sets){
   if(ch[id])ch[id].destroy();
-  ch[id]=new Chart($(id),{type:"bar",data:{labels:labels,datasets:sets},options:{responsive:true,maintainAspectRatio:false,animation:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true}}}})}
+  ch[id]=new Chart($(id),{type:"bar",data:{labels:labels,datasets:sets},options:{responsive:true,maintainAspectRatio:false,animation:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{precision:0}}}}})}
 function card(t,body){return'<div class="card"><div class="ct">'+t+'</div>'+body+'</div>'}
 function render(){
   var hasSt=D.some(function(d){return d.st}),hasLm=D.some(function(d){return d.lm!==null}),hasFc=D.some(function(d){return d.fc!==null});
