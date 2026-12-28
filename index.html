@@ -20,7 +20,7 @@ button.on{background:#f08a24;color:#fff}
 .g{display:grid;gap:10px;margin:10px 0;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr))}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;min-width:0}
 .ct{font-weight:700;background:var(--hd);color:#1b1f27;border-radius:6px;padding:4px 8px;margin-bottom:10px}
-.nums{display:flex;text-align:center;gap:6px}
+.nums{display:flex;text-align:center;gap:6px;align-items:flex-end;padding:6px 0}
 .nums div{flex:1}
 .nums b{display:block;font-size:26px}
 .cv{position:relative;height:280px}
@@ -34,13 +34,17 @@ th{position:sticky;top:0;background:var(--card)}
 .mc{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:0 16px;max-height:600px;overflow:auto}
 .mr{display:grid;grid-template-columns:42px 1fr 14px;gap:6px;padding:3px 0;border-bottom:1px solid var(--bd);font-size:12px}
 .over{color:var(--red);font-weight:700}
-.kp{display:grid;gap:10px;margin:10px 0;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr))}
-.two{display:grid;grid-template-columns:1fr 1fr;text-align:center}.two b{display:block;font-size:26px}
+.kp{display:grid;gap:24px;margin:10px 0;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr))}
+.hd,.sb{text-align:center;font-weight:700;color:#111}
+.hd{font-size:22px;padding:6px;margin-bottom:6px;background:#9dc3e6}
+.hd.gr{background:#c6e0b4}
+.sb{background:#ffd966;padding:3px;margin:6px 0}
+.tag{display:inline-block;padding:3px 8px;font-weight:700;color:#111;background:#8faadc}
+.tag.o{background:#f4b183}
 .r{display:grid;grid-template-columns:28px 1fr 100px;gap:6px;padding:4px 0;border-bottom:1px solid var(--bd);font-size:12px}
 .pb{display:inline-block;background:var(--red);color:#fff;border-radius:2px;padding:1px 4px;font-weight:700;font-size:11px;white-space:nowrap}
-@media(min-width:760px){.kp{grid-template-columns:repeat(4,1fr)}}
 @media(min-width:760px){.g.t10{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.pr{display:grid;grid-template-columns:1fr 64px 1fr;align-items:center;text-align:center;gap:4px}.pr b{display:block;font-size:26px}.pz{position:relative;height:64px;width:64px}
+.pr{display:grid;grid-template-columns:1fr 64px 1fr;align-items:center;text-align:center;gap:4px}.pr b{display:block;font-size:28px}.pz{position:relative;height:64px;width:64px}
 </style>
 </head>
 <body>
@@ -104,20 +108,23 @@ function build(rows){
 function chart(id,labels,sets){
   if(ch[id])ch[id].destroy();
   ch[id]=new Chart($(id),{type:"bar",data:{labels:labels,datasets:sets},options:{responsive:true,maintainAspectRatio:false,animation:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{precision:0}}}}})}
-function card(t,body){return'<div class="card"><div class="ct">'+t+'</div>'+body+'</div>'}
 function render(){
   var hasSt=D.some(function(d){return d.st}),hasLm=D.some(function(d){return d.lm!==null}),hasFc=D.some(function(d){return d.fc!==null});
   var run=function(d){return hasSt?d.st==="Mass Pro":d.active},label=hasSt?"Mass Pro":"Active";
   var cs=["Moulding","Thermoset"],name=function(c){return c==="Moulding"?"Molding":c},h="";
   cs.forEach(function(c){var l=D.filter(function(d){return d.cat===c}),a=l.filter(run).length;
-    h+=card(name(c)+" Dies",'<div class="nums"><div><b>'+l.length+'</b>Dies Qty</div><div><b>'+a+'</b>Dies '+label+'</div><div><b>'+(l.length?Math.round(a/l.length*100):0)+'%</b>%</div></div>')});
-  function two(has,test){var v=cs.map(function(c){return has?D.filter(function(d){return d.cat===c&&test(d)}).length:0});
-    var n=cs.map(function(c,i){return'<div><b style="color:'+(i?"#f08a24":"#3b7dd8")+'">'+v[i]+"</b>"+name(c)+"</div>"});
+    h+='<div class="sb">'+name(c)+' Dies</div><div class="nums"><div>Dies Qty<b>'+l.length+'</b></div><div>Dies '+label+'<b>'+a+'</b></div><div>%<b>'+(l.length?Math.round(a/l.length*100):0)+'%</b></div></div>'});
+  function two(test){var v=cs.map(function(c){return D.filter(function(d){return d.cat===c&&test(d)}).length});
+    var n=cs.map(function(c,i){return'<div><span class="tag'+(i?" o":"")+'">'+name(c)+'</span><b>'+v[i]+'</b></div>'});
     return'<div class="pr">'+n[0]+'<div class="pz"><canvas data-v="'+v.join(",")+'"></canvas></div>'+n[1]+'</div>'}
+  function sec(t,test){return'<div class="sb">'+t+'</div>'+two(test)}
   (ch.pz||[]).forEach(function(x){x.destroy()});ch.pz=[];
-  $("kpi").innerHTML=h
-    +(hasLm?card("Die Overshoot Last Month",two(true,function(d){return d.lm>100})):card("Die Overshoot (Total Life &gt;100%)",two(true,function(d){return run(d)&&d.tp>100})))
-    +(hasFc?card("Dies Prospect (base on Forecast)",two(true,function(d){return run(d)&&d.tp<=100&&d.fc>d.life})):card("Periodic Life &gt;100%",two(true,function(d){return run(d)&&d.pp>100})));
+  var month=new Date().toLocaleString("en-US",{month:"long"});
+  $("kpi").innerHTML='<div class="card"><div class="hd">Dies '+month+' Plan</div>'+h+'</div>'
+    +'<div class="card"><div class="hd gr">Periodical Maintenance</div>'
+    +(hasLm?sec("Die Overshoot Last Month",function(d){return d.lm>100}):sec("Die Overshoot (Total Life &gt;100%)",function(d){return run(d)&&d.tp>100}))
+    +(hasFc?sec("Dies Prospect (base on Forecast)",function(d){return run(d)&&d.tp<=100&&d.fc>d.life}):sec("Periodic Life &gt;100%",function(d){return run(d)&&d.pp>100}))
+    +'</div>';
   if(window.Chart)[].forEach.call(document.querySelectorAll(".pz canvas"),function(e){
     ch.pz.push(new Chart(e,{type:"pie",data:{labels:["Molding","Thermoset"],datasets:[{data:e.getAttribute("data-v").split(",").map(Number),backgroundColor:["#3b7dd8","#f08a24"]}]},options:{responsive:true,maintainAspectRatio:false,animation:false,plugins:{legend:{display:false}}}}))});
   $("tabs").innerHTML=cs.map(function(c){return'<button data-c="'+c+'" class="'+(c===SEL?"on":"")+'">'+name(c)+'</button> '}).join("");
