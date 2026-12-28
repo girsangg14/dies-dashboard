@@ -78,17 +78,18 @@ function num(c){var v=val(c);return typeof v==="number"?v:parseFloat(String(v).r
 function pc(c){var v=val(c);if(typeof v==="number")return v*100;var n=num(c);return String(v).indexOf("%")>-1?n:n*100}
 function fmt(n){return n.toLocaleString("id-ID",{maximumFractionDigits:1})}
 
-// Ambil data lewat JSONP, jadi jalan juga kalau file dibuka langsung
-function fetchSheet(){return new Promise(function(ok,no){
-  var s=document.createElement("script");
-  function done(){clearTimeout(t);s.remove()}
-  var t=setTimeout(function(){done();no(new Error("waktu habis"))},20000);
-  window.dtCallback=function(r){done();r.status==="error"?no(new Error(r.errors[0].detailed_message||r.errors[0].message)):ok(r.table.rows)};
-  s.onerror=function(){done();no(new Error("sheet tidak bisa diakses"))};
-  s.src="https://docs.google.com/spreadsheets/d/"+SHEET_ID+"/gviz/tq?sheet="+encodeURIComponent(TAB)+"&headers=0&range=B:N&tqx=responseHandler:dtCallback&t="+Date.now();
-  document.head.appendChild(s)})}
+// Ambil data DT Data dari link "Publish to web" (CSV), kolom B..N
+var CSV_URL="https://docs.google.com/spreadsheets/d/e/2PACX-1vQanGqrwLn685CefpPpAizLNIom-BLhcA5dJiHQrSsQ6cgbI8nt_pSA6OPmhW-V1DAupR5QcvfuXHnl/pub?gid=652197896&single=true&output=csv";
+function parseCSV(t){var rows=[],row=[],cur="",q=false;
+  for(var i=0;i<t.length;i++){var c=t[i];
+    if(q){if(c==='"'){if(t[i+1]==='"'){cur+='"';i++}else q=false}else cur+=c}
+    else if(c==='"')q=true;else if(c===","){row.push(cur);cur=""}
+    else if(c==="\n"){row.push(cur);rows.push(row);row=[];cur=""}else if(c!=="\r")cur+=c}
+  row.push(cur);rows.push(row);return rows}
+async function fetchSheet(){
+  var res=await fetch(CSV_URL+"&t="+Date.now());if(!res.ok)throw new Error("HTTP "+res.status);
+  return parseCSV(await res.text()).map(function(r){var c=[];for(var i=1;i<14;i++)c.push({v:r[i]||""});return{c:c}})}
 
-// Kolom B..J: kategori, part, active, die life, die total, total %, standard, periodic %, when
 function stKey(v){var l=String(v).toLowerCase();return l.indexOf("mass")>-1?"Mass Pro":l.indexOf("setting")>-1?"Setting":/problem|repair/.test(l)?"Problem/Repair":l.indexOf("order")>-1?"No Order":""}
 function opt(c){return c&&c.v!=null&&c.v!==""}
 // B..J data lama. Kolom tambahan (opsional): K MC No, L Status, M Last Month %, N Forecast Shot
@@ -129,10 +130,10 @@ function render(){
 
 async function refresh(){
   try{D=build(await fetchSheet());render();$("err").textContent="";$("upd").textContent=D.filter(function(d){return d.active}).length+" dies aktif, diperbarui "+new Date().toLocaleTimeString("id-ID")}
-  catch(e){$("err").textContent="Gagal membaca tab "+TAB+": "+e.message+". Cek akses share: Anyone with the link (Viewer)."}}
+  catch(e){$("err").textContent="Gagal membaca tab "+TAB+": "+e.message+". Cek apakah tab DT Data masih di-Publish to web."}}
 $("rf").onclick=refresh;refresh();setInterval(refresh,REFRESH_MS);
 
-// ===== Top 10 Working Days (tab "Top 10").
+// ===== Top 10 Working Days (tab "Top 10"). Cadangan: angka dari screenshot =====
 function parseList(t){return t.split(";").map(function(x){var a=x.split("|");return{n:a[0],d:+a[1],s:21}})}
 var BACKUP=[parseList("C8EA CASE R|27.7;G2RN-1E GU Base|27.2;G2RN-1-GU Spool DC|17.5;G2RN-1-GU Spool DC|17.5;G2RN-2 Base|17.5;G2R 2 CASE|16.3;G6RL Base|14.7;MY4 GU5 Spool|12.5;D3V Case NO|11.9;G2R-24 Case|11.8"),
   parseList("COVER B GW Z-15|26.3;CASE AS-Z-15G-B #2|24.3;CASE AS-Z-15G-B #3|22.5;COVER SS #8|22.1;COVER SS #8|22.1;VN CASE A #3|21.9;CASE SS #10|19.4;CASE SS #8|19.4;VN COVER A #3|18.0;LY2 Base Assy|15.2")];
@@ -151,7 +152,7 @@ function drawTop(data,src){
     if(window.Chart)chart("w"+i,l.map(function(d){return d.n}),[{data:l.map(function(d){return d.d}),backgroundColor:"#3b7dd8",order:1},{type:"line",data:l.map(function(d){return d.s}),borderColor:"#f08a24",pointRadius:0,order:0}])})}
 function loadTop(){
   var sc=document.createElement("script");
-  function backup(){sc.remove();drawTop(BACKUP,"Top 10 (tab Top 10 belum terbaca, tidak live).")}
+  function backup(){sc.remove();drawTop(BACKUP,"Top 10: angka dari screenshot (tab Top 10 belum terbaca, tidak live).")}
   window.topCallback=function(r){sc.remove();var d=r.status==="error"?[[],[]]:parseTop(r.table.rows);
     if(d[0].length&&d[1].length)drawTop(d,"Top 10: live dari tab Top 10.");else backup()};
   sc.onerror=backup;
