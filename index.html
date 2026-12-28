@@ -151,7 +151,7 @@ function drawTop(data,src){
     if(window.Chart)chart("w"+i,l.map(function(d){return d.n}),[{data:l.map(function(d){return d.d}),backgroundColor:"#3b7dd8",order:1},{type:"line",data:l.map(function(d){return d.s}),borderColor:"#f08a24",pointRadius:0,order:0}])})}
 function loadTop(){
   var sc=document.createElement("script");
-  function backup(){sc.remove();drawTop(BACKUP,"Top 10: angka dari screenshot (tab Top 10 belum terbaca, tidak live).")}
+  function backup(){sc.remove();drawTop(BACKUP,"Top 10 (tab Top 10 belum terbaca, tidak live).")}
   window.topCallback=function(r){sc.remove();var d=r.status==="error"?[[],[]]:parseTop(r.table.rows);
     if(d[0].length&&d[1].length)drawTop(d,"Top 10: live dari tab Top 10.");else backup()};
   sc.onerror=backup;
