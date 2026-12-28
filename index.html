@@ -40,6 +40,7 @@ th{position:sticky;top:0;background:var(--card)}
 .pb{display:inline-block;background:var(--red);color:#fff;border-radius:2px;padding:1px 4px;font-weight:700;font-size:11px;white-space:nowrap}
 @media(min-width:760px){.kp{grid-template-columns:repeat(4,1fr)}}
 @media(min-width:760px){.g.t10{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.pr{display:grid;grid-template-columns:1fr 64px 1fr;align-items:center;text-align:center;gap:4px}.pr b{display:block;font-size:26px}.pz{position:relative;height:64px;width:64px}
 </style>
 </head>
 <body>
@@ -110,10 +111,15 @@ function render(){
   var cs=["Moulding","Thermoset"],name=function(c){return c==="Moulding"?"Molding":c},h="";
   cs.forEach(function(c){var l=D.filter(function(d){return d.cat===c}),a=l.filter(run).length;
     h+=card(name(c)+" Dies",'<div class="nums"><div><b>'+l.length+'</b>Dies Qty</div><div><b>'+a+'</b>Dies '+label+'</div><div><b>'+(l.length?Math.round(a/l.length*100):0)+'%</b>%</div></div>')});
-  function two(has,test){return'<div class="two">'+cs.map(function(c){return"<div><b class='over'>"+(has?D.filter(function(d){return d.cat===c&&test(d)}).length:"–")+"</b>"+name(c)+"</div>"}).join("")+'</div>'}
+  function two(has,test){var v=cs.map(function(c){return has?D.filter(function(d){return d.cat===c&&test(d)}).length:0});
+    var n=cs.map(function(c,i){return'<div><b style="color:'+(i?"#f08a24":"#3b7dd8")+'">'+v[i]+"</b>"+name(c)+"</div>"});
+    return'<div class="pr">'+n[0]+'<div class="pz"><canvas data-v="'+v.join(",")+'"></canvas></div>'+n[1]+'</div>'}
+  (ch.pz||[]).forEach(function(x){x.destroy()});ch.pz=[];
   $("kpi").innerHTML=h
     +(hasLm?card("Die Overshoot Last Month",two(true,function(d){return d.lm>100})):card("Die Overshoot (Total Life &gt;100%)",two(true,function(d){return run(d)&&d.tp>100})))
     +(hasFc?card("Dies Prospect (base on Forecast)",two(true,function(d){return run(d)&&d.tp<=100&&d.fc>d.life})):card("Periodic Life &gt;100%",two(true,function(d){return run(d)&&d.pp>100})));
+  if(window.Chart)[].forEach.call(document.querySelectorAll(".pz canvas"),function(e){
+    ch.pz.push(new Chart(e,{type:"pie",data:{labels:["Molding","Thermoset"],datasets:[{data:e.getAttribute("data-v").split(",").map(Number),backgroundColor:["#3b7dd8","#f08a24"]}]},options:{responsive:true,maintainAspectRatio:false,animation:false,plugins:{legend:{display:false}}}}))});
   $("tabs").innerHTML=cs.map(function(c){return'<button data-c="'+c+'" class="'+(c===SEL?"on":"")+'">'+name(c)+'</button> '}).join("");
   [].forEach.call($("tabs").children,function(b){b.onclick=function(){SEL=b.getAttribute("data-c");render()}});
   $("selt").textContent=name(SEL);
@@ -134,7 +140,7 @@ async function refresh(){
   catch(e){$("err").textContent="Gagal membaca tab "+TAB+": "+e.message+". Cek apakah tab DT Data masih di-Publish to web."}}
 $("rf").onclick=refresh;refresh();setInterval(refresh,REFRESH_MS);
 
-// ===== Top 10 Working Days (tab "Top 10").
+// ===== Top 10 Working Days (tab "Top 10"). 
 function parseList(t){return t.split(";").map(function(x){var a=x.split("|");return{n:a[0],d:+a[1],s:21}})}
 var BACKUP=[parseList("C8EA CASE R|27.7;G2RN-1E GU Base|27.2;G2RN-1-GU Spool DC|17.5;G2RN-1-GU Spool DC|17.5;G2RN-2 Base|17.5;G2R 2 CASE|16.3;G6RL Base|14.7;MY4 GU5 Spool|12.5;D3V Case NO|11.9;G2R-24 Case|11.8"),
   parseList("COVER B GW Z-15|26.3;CASE AS-Z-15G-B #2|24.3;CASE AS-Z-15G-B #3|22.5;COVER SS #8|22.1;COVER SS #8|22.1;VN CASE A #3|21.9;CASE SS #10|19.4;CASE SS #8|19.4;VN COVER A #3|18.0;LY2 Base Assy|15.2")];
