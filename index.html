@@ -112,9 +112,12 @@ function opt(c){return c&&c.v!=null&&c.v!==""}
 function build(rows){
   if(!rows.some(function(r){return String(val(r.c[1])).trim()==="Part Name"}))throw new Error("header 'Part Name' tidak ada di kolom C");
   var keys=PARTS.map(key);
-  return rows.filter(function(r){return /mou?lding|thermoset/i.test(val(r.c[0]))&&String(val(r.c[1])).trim()!==""&&(!keys.length||keys.indexOf(key(val(r.c[1])))>-1)}).map(function(r){var c=r.c,life=num(c[3]),total=num(c[4]);
+  var list=rows.filter(function(r){return /mou?lding|thermoset/i.test(val(r.c[0]))&&String(val(r.c[1])).trim()!==""&&(!keys.length||keys.indexOf(key(val(r.c[1])))>-1)}).map(function(r){var c=r.c,life=num(c[3]),total=num(c[4]);
     return{cat:/thermo/i.test(c[0].v)?"Thermoset":"Moulding",part:String(val(c[1])),active:/^yes$/i.test(String(val(c[2])).trim()),life:life,tp:life?total/life*100:0,
-      pp:pc(c[7]),wh:/\d/.test(val(c[8]))?num(c[8]):null,mc:String(val(c[9])||(MCB[key(val(c[1]))]||[""])[0]),st:stKey(String(val(c[10]))||(MCB[key(val(c[1]))]||["",""])[1]),lm:opt(c[11])?pc(c[11]):null,fc:opt(c[12])?num(c[12]):null}})}
+      pp:pc(c[7]),wh:/\d/.test(val(c[8]))?num(c[8]):null,mc:String(val(c[9])||(MCB[key(val(c[1]))]||[""])[0]),st:stKey(String(val(c[10]))||(MCB[key(val(c[1]))]||["",""])[1]),lm:opt(c[11])?pc(c[11]):null,fc:opt(c[12])?num(c[12]):null,x:String(val(c[10])).trim()}});
+  // Kolom L di sheet: 1 = order (Mass Pro), 0 = tidak order. Jika terisi, daftar cadangan status diabaikan
+  if(list.some(function(d){return d.x!==""}))list.forEach(function(d){d.st=d.x==="1"?"Mass Pro":d.x==="0"?"No Order":/^\d*$/.test(d.x)?"":stKey(d.x)});
+  return list}
 function chart(id,labels,sets){
   if(ch[id])ch[id].destroy();
   ch[id]=new Chart($(id),{type:"bar",data:{labels:labels,datasets:sets},options:{responsive:true,maintainAspectRatio:false,animation:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{precision:0}}}}})}
