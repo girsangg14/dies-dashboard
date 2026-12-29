@@ -20,7 +20,7 @@ button.on{background:#f08a24;color:#fff}
 .g{display:grid;gap:10px;margin:10px 0;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr))}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;min-width:0}
 .ct{font-weight:700;background:var(--hd);color:#1b1f27;border-radius:6px;padding:4px 8px;margin-bottom:10px}
-.nums{display:flex;text-align:center;gap:6px}
+.nums{display:flex;text-align:center;gap:6px;align-items:flex-end;padding:6px 0}
 .nums div{flex:1}
 .nums b{display:block;font-size:26px}
 .cv{position:relative;height:280px}
@@ -34,25 +34,19 @@ th{position:sticky;top:0;background:var(--card)}
 .mc{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:0 16px;max-height:600px;overflow:auto}
 .mr{display:grid;grid-template-columns:42px 1fr 14px;gap:6px;padding:3px 0;border-bottom:1px solid var(--bd);font-size:12px}
 .over{color:var(--red);font-weight:700}
-.kp{display:grid;gap:10px;margin:10px 0;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr))}
-.two{display:grid;grid-template-columns:1fr 1fr;text-align:center}.two b{display:block;font-size:26px}
 .r{display:grid;grid-template-columns:28px 1fr 100px;gap:6px;padding:4px 0;border-bottom:1px solid var(--bd);font-size:12px}
 .pb{display:inline-block;background:var(--red);color:#fff;border-radius:2px;padding:1px 4px;font-weight:700;font-size:11px;white-space:nowrap}
-@media(min-width:760px){.kp{grid-template-columns:repeat(4,1fr)}}
+.kp{display:grid;margin:10px 0;gap:24px;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr))}
+.kp .ct{text-align:center}
 @media(min-width:760px){.g.t10{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.pr{display:grid;grid-template-columns:1fr 64px 1fr;align-items:center;text-align:center;gap:4px}.pr b{display:block;font-size:26px}.pz{position:relative;height:64px;width:64px}
-.ph{font-size:20px;font-weight:700;text-align:center;color:#1b1f27;padding:6px}
-.kp>div>.card{margin-top:8px}.kp .ct{text-align:center}
-@media(min-width:760px){.kp{grid-template-columns:1fr 1fr}}
-.nums{align-items:flex-end;padding:6px 0}
-.kp{gap:24px;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr))!important}
+.pr{display:grid;grid-template-columns:1fr 64px 1fr;align-items:center;text-align:center;gap:4px}.pr b{display:block;font-size:28px}.pz{position:relative;height:64px;width:64px}
 .hd,.sb{text-align:center;font-weight:700;color:#111}
 .hd{font-size:22px;padding:6px;margin-bottom:6px;background:#9dc3e6}
 .hd.gr{background:#c6e0b4}
 .sb{background:#ffd966;padding:3px;margin:6px 0}
 .tag{display:inline-block;padding:3px 8px;font-weight:700;color:#111;background:#8faadc}
 .tag.o{background:#f4b183}
-.pr b{font-size:28px}
+.dot.k{border:1px solid #888}
 </style>
 </head>
 <body>
@@ -84,7 +78,7 @@ var SHEET_ID="14OqLcRFQ5R85lX7W8MD2lVz1a91qQeXl0TDoD6dIZNQ", TAB="DT Data", REFR
 // Part yang ditampilkan. Kosongkan jadi [] untuk menampilkan semua baris DT Data.
 var PARTS=[];
 function key(v){return String(v).replace(/\s+/g," ").trim().toLowerCase()}
-var D=[],SEL="Moulding",ch={};
+var D=[],SEL="Moulding",ch={},fromSheet=false;
 var $=function(i){return document.getElementById(i)};
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function val(c){return c&&c.v!=null?c.v:""}
@@ -102,37 +96,37 @@ function parseCSV(t){var rows=[],row=[],cur="",q=false;
   row.push(cur);rows.push(row);return rows}
 async function fetchSheet(){
   var res=await fetch(CSV_URL+"&t="+Date.now());if(!res.ok)throw new Error("HTTP "+res.status);
-  return parseCSV(await res.text()).map(function(r){var c=[];for(var i=1;i<Math.max(r.length,14);i++)c.push({v:r[i]||""});return{c:c}})}
+  return parseCSV(await res.text()).map(function(r){var c=[];for(var i=1;i<Math.max(14,r.length);i++)c.push({v:r[i]||""});return{c:c}})}
 
 // Cadangan dari daftar MC, dipakai jika kolom K/L di sheet masih kosong
 var MCB={"g2r-1-gu -dc spool #3":["MC 1-2","3"],"g2r-1e/1ae base (10a-10h)":["MC 1-3","3"],"v(n) case e-s #9":["MC 1-4","3"],"g2r-1/1a/1ah base (10a-10h)":["MC 1-5","3"],"d3v case no #5":["MC 1-6","1"],"g2r-2 base #13":["MC 1-7","0"],"g2r-1e/1ae base (9a-9h)":["MC 1-8","1"],"g2r 14 case #8":["MC 1-9","3"],"a8l case c / c1b":["MC 1-11","3"],"h3cr gear assy (a)":["MC 1-12","3"],"e3fa case inner cnno-vr":["MC 1-13","0"],"e5cc key switch":["MC 1-14","3"],"h3cr case rear":["MC 2-1","0"],"g7l case 2at/2atj":["MC 2-2","3"],"h3cr case front":["MC 2-3","0"],"d3d case lever #2":["MC 2-4","0"],"a3u plunger operetion (b)":["MC 2-5","3"],"g6rl case #1":["MC 2-6","3"],"d3d cover #4":["MC 2-7","0"],"g7l spool 2at #13-18":["MC 2-8","1"],"g2r-1e/1ae base (4a-4d)":["MC 2-9","3"],"my4 gu5 spool":["MC 2-11","3"],"c8ea case r/l":["MC 2-12","3"],"e3z cover":["MC 2-13","0"],"h3cr switch box abc":["MC 2-14","3"],"h3crf scale plate":["MC 2-15","3"],"h3dk case":["MC 3-1","3"],"e5cc case rear":["MC 3-2","3"],"g2r-1-gu -dc spool #4":["MC 3-3","2"],"g2r 2 case #13":["MC 3-4","3"],"g2r 24 case #4":["MC 3-5","3"],"ly4 spool":["MC 3-6","2"],"my4 holder-h3y #3-4":["MC 3-7","3"],"h3cr knob dial":["MC 3-9","3"],"my4 mov b ac-h3y":["MC 3-11","1"]};
 function stKey(v){var l=String(v).trim().toLowerCase();var kode={"3":"Mass Pro","2":"Setting","1":"Problem/Repair","0":"No Order"};if(kode[l])return kode[l];return l.indexOf("mass")>-1?"Mass Pro":l.indexOf("setting")>-1?"Setting":/problem|repair/.test(l)?"Problem/Repair":l.indexOf("order")>-1?"No Order":""}
 function opt(c){return c&&c.v!=null&&c.v!==""}
-// Kolom dicari dari judulnya, jadi boleh bergeser. Kategori = kolom di kiri Part Name
+// B..J data lama. Kolom tambahan (opsional): K MC No, L Status, M Last Month %, N Forecast Shot
 function build(rows){
-  var head=rows.filter(function(r){return r.c.some(function(x){return key(val(x))==="part name"})})[0];
-  if(!head)throw new Error("judul 'Part Name' tidak ditemukan");
-  var H=head.c.map(function(x){return key(val(x))});
-  function col(re){for(var i=0;i<H.length;i++)if(re.test(H[i]))return i;return -1}
-  var I={part:col(/^part name/),act:col(/^act/),life:col(/^die life/),total:col(/^die total(?! life)/),pp:col(/^periodic/),mp:col(/^dies ?mass ?pro/),mc:col(/^mc ?no/),st:col(/^status/),lm:col(/^last month/),fc:col(/^forecast/)};
-  ["act","life","total","pp"].forEach(function(n){if(I[n]<0)throw new Error("judul kolom "+n+" tidak ditemukan")});
+  var h=rows.findIndex(function(r){return String(val(r.c[1])).trim()==="Part Name"});
+  if(h<0)throw new Error("header 'Part Name' tidak ada di kolom C");
+  // Cari kolom "MC No" dan "Status" dari judulnya; kalau judul tidak ada, pakai kolom K dan L
+  function col(re,def){var i=rows[h].c.findIndex(function(c){return re.test(String(val(c)).trim())});return i<0?def:i}
+  var iMc=col(/^mc\s*no\.?$/i,9),iSt=col(/^status$/i,10);
+  function text(r,i){var v=String(val(r.c[i])).trim();return v==="-"||v==="–"?"":v}
+  var data=rows.slice(h+1).filter(function(r){return /mou?lding|thermoset/i.test(val(r.c[0]))&&String(val(r.c[1])).trim()!==""});
+  // Begitu sheet berisi MC No / Status, hanya isi sheet yang dipakai (daftar cadangan diabaikan)
+  fromSheet=data.some(function(r){return text(r,iMc)||text(r,iSt)});
   var keys=PARTS.map(key);
-  return rows.map(function(r){
-    var g=function(n){return I[n]<0?null:r.c[I[n]]},part=String(val(g("part"))).trim(),cat=String(val(r.c[I.part-1])),m=MCB[key(part)]||["",""];
-    if(!/mou?lding|thermoset/i.test(cat)||!part||(keys.length&&keys.indexOf(key(part))<0))return null;
-    var life=num(g("life")),mp=String(val(g("mp"))).trim();
-    return{cat:/thermo/i.test(cat)?"Thermoset":"Moulding",part:part,active:/^yes$/i.test(String(val(g("act"))).trim()),life:life,tp:life?num(g("total"))/life*100:0,pp:pc(g("pp")),
-      mp:mp===""?null:mp==="1",mc:String(val(g("mc"))||m[0]),st:stKey(String(val(g("st")))||m[1]),lm:opt(g("lm"))?pc(g("lm")):null,fc:opt(g("fc"))?num(g("fc")):null}}).filter(Boolean)}
+  return data.filter(function(r){return !keys.length||keys.indexOf(key(val(r.c[1])))>-1}).map(function(r){
+    var c=r.c,life=num(c[3]),total=num(c[4]),cad=fromSheet?["",""]:(MCB[key(val(c[1]))]||["",""]);
+    var mc=fromSheet?text(r,iMc):cad[0],st=stKey(fromSheet?text(r,iSt):cad[1]);
+    return{cat:/thermo/i.test(c[0].v)?"Thermoset":"Moulding",part:String(val(c[1])),active:/^yes$/i.test(String(val(c[2])).trim())||st==="Mass Pro",life:life,tp:life?total/life*100:0,
+      pp:pc(c[7]),mc:mc,st:st,lm:opt(c[11])?pc(c[11]):null,fc:opt(c[12])?num(c[12]):null}})}
 function chart(id,labels,sets){
   if(ch[id])ch[id].destroy();
   ch[id]=new Chart($(id),{type:"bar",data:{labels:labels,datasets:sets},options:{responsive:true,maintainAspectRatio:false,animation:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{precision:0}}}}})}
-function card(t,body){return'<div class="card"><div class="ct">'+t+'</div>'+body+'</div>'}
 function render(){
   var hasSt=D.some(function(d){return d.st}),hasLm=D.some(function(d){return d.lm!==null}),hasFc=D.some(function(d){return d.fc!==null});
-  var hasMp=D.some(function(d){return d.mp!==null});
-  var isMp=function(d){return hasMp?d.mp===true:hasSt?d.st==="Mass Pro":d.active},run=function(d){return d.active&&isMp(d)},label="Mass Pro";
+  var run=function(d){return d.active&&(hasSt?d.st==="Mass Pro":true)},label=hasSt?"Mass Pro":"Active";
   var cs=["Moulding","Thermoset"],name=function(c){return c==="Moulding"?"Molding":c},h="";
-  cs.forEach(function(c){var l=D.filter(function(d){return d.cat===c&&d.active}),a=D.filter(function(d){return d.cat===c&&isMp(d)}).length;
+  cs.forEach(function(c){var l=D.filter(function(d){return d.cat===c&&d.active}),a=D.filter(function(d){return d.cat===c&&run(d)}).length;
     h+='<div class="sb">'+name(c)+' Dies</div><div class="nums"><div>Dies Qty<b>'+l.length+'</b></div><div>Dies '+label+'<b>'+a+'</b></div><div>%<b>'+(l.length?Math.round(a/l.length*100):0)+'%</b></div></div>'});
   function two(test){var v=cs.map(function(c){return D.filter(function(d){return d.cat===c&&test(d)}).length});
     var n=cs.map(function(c,i){return'<div><span class="tag'+(i?" o":"")+'">'+name(c)+'</span><b>'+v[i]+'</b></div>'});
@@ -153,10 +147,12 @@ function render(){
   var L=D.filter(function(d){return run(d)&&d.cat===SEL}).sort(function(a,b){return b.tp-a.tp});
   var P=D.filter(function(d){return d.active&&d.cat===SEL});
   $("ov").innerHTML=P.filter(function(d){return d.pp>100}).sort(function(a,b){return b.pp-a.pp}).map(function(d,i){return'<div class="r"><span>'+(i+1)+'</span><span>'+esc(d.part)+'</span><span><span class="pb">'+fmt(Math.round(d.pp))+'%</span></span></div>'}).join("")||"Tidak ada periodic di atas 100%";
-  var all=D.filter(function(d){return d.cat===SEL&&(hasSt||d.active)}),col={"Mass Pro":"#22a06b","Setting":"#e8c21a","Problem/Repair":"#d9372f"};
-  $("lg").innerHTML=Object.keys(col).map(function(k){return'<span><i class="dot" style="background:'+col[k]+'"></i>'+k+': <b>'+(hasSt?all.filter(function(d){return d.st===k}).length:"–")+'</b></span>'}).join("");
-  $("note").textContent=hasSt?"":"MC No dan status belum diisi di DT Data (kolom K dan L).";
-  $("mc").innerHTML=all.sort(function(a,b){return a.mc.localeCompare(b.mc,"id",{numeric:true})}).map(function(d){return'<div class="mr"><span>'+esc(d.mc||"–")+'</span><span>'+esc(d.part)+'</span><span><i class="dot" style="background:'+(col[d.st]||(d.st==="No Order"?"transparent":"#aaa"))+'"></i></span></div>'}).join("");
+  // Daftar MC: hanya die yang punya MC No
+  var all=D.filter(function(d){return d.cat===SEL&&d.mc}),col={"Mass Pro":"#22a06b","Setting":"#e8c21a","Problem/Repair":"#d9372f","No Order":"#000"};
+  function dot(st){return'<i class="dot'+(st==="No Order"?" k":"")+'" style="background:'+(col[st]||"#aaa")+'"></i>'}
+  $("lg").innerHTML=Object.keys(col).map(function(k){return'<span>'+dot(k)+k+': <b>'+all.filter(function(d){return d.st===k}).length+'</b></span>'}).join("");
+  $("note").textContent=(fromSheet?"Sumber MC No & status: DT Data.":"MC No & status di DT Data belum terbaca, memakai daftar cadangan.")+(all.length?"":" Belum ada MC No untuk kategori ini.");
+  $("mc").innerHTML=all.sort(function(a,b){return a.mc.localeCompare(b.mc,"id",{numeric:true})}).map(function(d){return'<div class="mr"><span>'+esc(d.mc)+'</span><span>'+esc(d.part)+'</span><span>'+dot(d.st)+'</span></div>'}).join("");
   if(!window.Chart)return;
   var n=[0,0,0,0];P.forEach(function(d){n[d.pp<50?0:d.pp<80?1:d.pp<=100?2:3]++});
   chart("c1",["<50%","50–80%","80–100%",">100%"],[{data:n,backgroundColor:["#9ec5e8","#e8c21a","#f08a24","#d9372f"]}]);
