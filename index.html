@@ -79,9 +79,6 @@ th{position:sticky;top:0;background:var(--card)}
   <div class="card sc" id="t1"></div>
 </div>
 <div class="card" style="margin-top:10px"><div class="ct">Daftar MC &amp; status</div><div class="sub" id="note"></div><div class="lg" id="lg"></div><div class="mc" id="mc"></div></div>
-<div class="card" style="margin-top:10px"><div class="ct">Semua part di DT Data (<span id="cnt">0</span>)</div>
-  <div class="over" id="skip"></div><input id="q" type="search" placeholder="Cari nama part" aria-label="Cari nama part">
-  <div class="sc" id="semua"></div></div>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script>
@@ -177,15 +174,8 @@ function render(){
   var top=L.filter(function(d){return d.tp<=10000}).slice(0,12);
   chart("c2",top.map(function(d){return d.part}),[{data:top.map(function(d){return Math.round(d.tp)}),backgroundColor:"#3b7dd8"},{type:"line",data:top.map(function(){return 100}),borderColor:"#d9372f",pointRadius:0,borderWidth:2}])}
 
-function listAll(){
-  var q=$("q").value.toLowerCase(),sk=window.skipped||[];
-  $("cnt").textContent=D.length;
-  $("skip").textContent=sk.length?sk.length+" baris tidak ikut dihitung karena kategorinya bukan Moulding/Thermoset: "+sk.join(", "):"";
-  $("semua").innerHTML='<table><thead><tr><th>Part Name</th><th>Kategori</th><th>Active</th><th>Periodic</th><th>MC No</th></tr></thead><tbody>'+D.filter(function(d){return d.part.toLowerCase().indexOf(q)>-1}).map(function(d){return'<tr><td>'+esc(d.part)+'</td><td>'+d.cat+'</td><td>'+(d.active?"Yes":"No")+'</td><td>'+fmt(d.pp)+'%</td><td>'+esc(d.mc||"–")+'</td></tr>'}).join("")+'</tbody></table>'}
-$("q").oninput=listAll;
-
 async function refresh(){
-  try{D=build(await fetchSheet());render();listAll();$("err").textContent="";$("upd").textContent=D.filter(function(d){return d.active}).length+" dies aktif, diperbarui "+new Date().toLocaleTimeString("id-ID")}
+  try{D=build(await fetchSheet());render();$("err").textContent="";$("upd").textContent=D.filter(function(d){return d.active}).length+" dies aktif, diperbarui "+new Date().toLocaleTimeString("id-ID")}
   catch(e){$("err").textContent="Gagal membaca tab "+TAB+": "+e.message+". Cek apakah tab DT Data masih di-Publish to web."}}
 $("rf").onclick=refresh;refresh();setInterval(refresh,REFRESH_MS);
 
