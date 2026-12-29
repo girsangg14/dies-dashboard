@@ -78,12 +78,6 @@ th{position:sticky;top:0;background:var(--card)}
 var SHEET_ID="14OqLcRFQ5R85lX7W8MD2lVz1a91qQeXl0TDoD6dIZNQ", TAB="DT Data", REFRESH_MS=60000;
 // Part yang ditampilkan. Kosongkan jadi [] untuk menampilkan semua baris DT Data.
 var PARTS=[];
-// Dies Masspro (1 = order, 0 = tidak), urut sesuai baris DT Data di bawah header.
-// Dipakai hanya jika sheet belum punya kolom berjudul "Dies Masspro".
-var MP=("1111011110 0001010101 1000000001 1111111110 1101000000 0111111101 1111111000 0000100000 "+
-"0000011100 0110001110 0000011000 0100000000 1111111000 0000000100 1000110111 1111111111 "+
-"1111111111 1110011111 1100000111 0101011111 1101001111 1111110001 0000111111 0011011111 "+
-"1111100001 0110110011 1110000001 1000110111 1100110000 0001101111 11").replace(/ /g,"");
 function key(v){return String(v).replace(/\s+/g," ").trim().toLowerCase()}
 var D=[],SEL="Moulding",ch={},fromSheet=false;
 var $=function(i){return document.getElementById(i)};
@@ -115,28 +109,28 @@ function build(rows){
   if(h<0)throw new Error("header 'Part Name' tidak ada di kolom C");
   // Cari kolom "MC No" dan "Status" dari judulnya; kalau judul tidak ada, pakai kolom K dan L
   function col(re,def){for(var j=h;j>=0;j--){var i=rows[j].c.findIndex(function(c){return re.test(String(val(c)).trim())});if(i>-1)return i}return def}
-  var iMc=col(/^mc\s*no\.?$/i,9),iSt=col(/^status$/i,10),iMp=col(/mass\s*pro/i,-1);
-  if(iSt===iMp)iSt=-1;if(iMc===iMp)iMc=-1;
-  rows.slice(h+1).forEach(function(r,i){r.mp=MP.charAt(i)});
+  var iMc=col(/^mc\s*no\.?$/i,9),iSt=col(/^status$/i,-1),iMp=col(/mass\s*pro/i,iSt===10?-1:10);
   function text(r,i){var v=String(val(r.c[i])).trim();return v==="-"||v==="–"?"":v}
   var data=rows.slice(h+1).filter(function(r){return /mou?lding|thermoset/i.test(val(r.c[0]))&&String(val(r.c[1])).trim()!==""});
   // Begitu sheet berisi MC No / Status, hanya isi sheet yang dipakai (daftar cadangan diabaikan)
   fromSheet=data.some(function(r){return text(r,iMc)||text(r,iSt)});
-  var mpSheet=iMp>-1&&data.some(function(r){return text(r,iMp)});
   var keys=PARTS.map(key);
-  return data.filter(function(r){return !keys.length||keys.indexOf(key(val(r.c[1])))>-1}).map(function(r){
-    var c=r.c,life=num(c[3]),total=num(c[4]),cad=fromSheet?["",""]:(MCB[key(val(c[1]))]||["",""]);
-    var mp=mpSheet?text(r,iMp):r.mp,mc=fromSheet?text(r,iMc):cad[0],st=stKey(fromSheet?text(r,iSt):cad[1]);
-    return{cat:/thermo/i.test(c[0].v)?"Thermoset":"Moulding",part:String(val(c[1])),active:/^yes$/i.test(String(val(c[2])).trim())||mp==="1",mp:mp==="1",life:life,tp:life?total/life*100:0,
-      pp:pc(c[7]),mc:mc,st:st,lm:opt(c[11])?pc(c[11]):null,fc:opt(c[12])?num(c[12]):null}})}
+  var list=data.filter(function(r){return !keys.length||keys.indexOf(key(val(r.c[1])))>-1}).map(function(r){
+    var c=r.c,life=num(c[3]),total=num(c[4]),mcb=MCB[key(val(c[1]))]||["",""],cad=fromSheet?["",""]:mcb;
+    var mc=fromSheet?text(r,iMc):cad[0],st=stKey(fromSheet?text(r,iSt):cad[1]),x=text(r,iMp);
+    return{cat:/thermo/i.test(c[0].v)?"Thermoset":"Moulding",part:String(val(c[1])),active:/^yes$/i.test(String(val(c[2])).trim()),life:life,tp:life?total/life*100:0,
+      pp:pc(c[7]),mc:mc,st:st,x:x,kst:stKey(mcb[1]),lm:opt(c[11])?pc(c[11]):null,fc:opt(c[12])?num(c[12]):null}});
+  // Sama seperti kode lama: jika kolom 1/0 terisi, daftar cadangan status diabaikan
+  if(list.some(function(d){return d.x!==""}))list.forEach(function(d){d.kst=d.x==="1"?"Mass Pro":d.x==="0"?"No Order":/^\d*$/.test(d.x)?"":stKey(d.x)});
+  return list}
 function chart(id,labels,sets){
   if(ch[id])ch[id].destroy();
   ch[id]=new Chart($(id),{type:"bar",data:{labels:labels,datasets:sets},options:{responsive:true,maintainAspectRatio:false,animation:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{precision:0}}}}})}
 function render(){
-  var hasMp=D.some(function(d){return d.mp}),hasLm=D.some(function(d){return d.lm!==null}),hasFc=D.some(function(d){return d.fc!==null});
-  var run=function(d){return d.active&&(hasMp?d.mp:true)},label=hasMp?"Mass Pro":"Active";
+  var hasSt=D.some(function(d){return d.kst}),hasLm=D.some(function(d){return d.lm!==null}),hasFc=D.some(function(d){return d.fc!==null});
+  var run=function(d){return d.active&&(hasSt?d.kst==="Mass Pro":true)},label=hasSt?"Mass Pro":"Active";
   var cs=["Moulding","Thermoset"],name=function(c){return c==="Moulding"?"Molding":c},h="";
-  cs.forEach(function(c){var l=D.filter(function(d){return d.cat===c&&d.active}),a=D.filter(function(d){return d.cat===c&&run(d)}).length;
+  cs.forEach(function(c){var l=D.filter(function(d){return d.cat===c&&d.active}),a=D.filter(function(d){return d.cat===c&&(hasSt?d.kst==="Mass Pro":d.active)}).length;
     h+='<div class="sb">'+name(c)+' Dies</div><div class="nums"><div>Dies Qty<b>'+l.length+'</b></div><div>Dies '+label+'<b>'+a+'</b></div><div>%<b>'+(l.length?Math.round(a/l.length*100):0)+'%</b></div></div>'});
   function two(test){var v=cs.map(function(c){return D.filter(function(d){return d.cat===c&&test(d)}).length});
     var n=cs.map(function(c,i){return'<div><span class="tag'+(i?" o":"")+'">'+name(c)+'</span><b>'+v[i]+'</b></div>'});
@@ -170,8 +164,7 @@ function render(){
   if(!window.Chart)return;
   var n=[0,0,0,0];P.forEach(function(d){n[d.pp<50?0:d.pp<80?1:d.pp<=100?2:3]++});
   chart("c1",["<50%","50–80%","80–100%",">100%"],[{data:n,backgroundColor:["#9ec5e8","#e8c21a","#f08a24","#d9372f"]}]);
-  var pakai=function(d){return d.tp>0&&d.tp<=10000};
-  var top=L.filter(pakai);if(!top.length)top=P.filter(pakai).sort(function(a,b){return b.tp-a.tp});top=top.slice(0,12);
+  var top=L.filter(function(d){return d.tp<=10000}).slice(0,12);
   chart("c2",top.map(function(d){return d.part}),[{data:top.map(function(d){return Math.round(d.tp)}),backgroundColor:"#3b7dd8"},{type:"line",data:top.map(function(){return 100}),borderColor:"#d9372f",pointRadius:0,borderWidth:2}])}
 
 async function refresh(){
