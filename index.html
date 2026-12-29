@@ -126,7 +126,7 @@ function render(){
   var hasSt=D.some(function(d){return d.st}),hasLm=D.some(function(d){return d.lm!==null}),hasFc=D.some(function(d){return d.fc!==null});
   var run=function(d){return d.active&&(hasSt?d.st==="Mass Pro":true)},label=hasSt?"Mass Pro":"Active";
   var cs=["Moulding","Thermoset"],name=function(c){return c==="Moulding"?"Molding":c},h="";
-  cs.forEach(function(c){var l=D.filter(function(d){return d.cat===c&&d.active}),a=l.filter(run).length;
+  cs.forEach(function(c){var l=D.filter(function(d){return d.cat===c&&d.active}),a=D.filter(function(d){return d.cat===c&&(hasSt?d.st==="Mass Pro":d.active)}).length;
     h+='<div class="sb">'+name(c)+' Dies</div><div class="nums"><div>Dies Qty<b>'+l.length+'</b></div><div>Dies '+label+'<b>'+a+'</b></div><div>%<b>'+(l.length?Math.round(a/l.length*100):0)+'%</b></div></div>'});
   function two(test){var v=cs.map(function(c){return D.filter(function(d){return d.cat===c&&test(d)}).length});
     var n=cs.map(function(c,i){return'<div><span class="tag'+(i?" o":"")+'">'+name(c)+'</span><b>'+v[i]+'</b></div>'});
