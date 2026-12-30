@@ -55,7 +55,6 @@ th{position:sticky;top:0;background:var(--card)}
 .pr b{font-size:28px}
 .mc{align-items:start}.mh{font-weight:700;padding:4px 0;border-bottom:2px solid var(--bd)}
 .mc .mr{grid-template-columns:54px 1fr 14px}
-/* ===== Absence ===== */
 .fm{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:10px}
 .fm label{display:flex;flex-direction:column;gap:6px;color:var(--mut);font-size:12px}
 select{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:9px 10px}
@@ -240,61 +239,24 @@ function loadTop(){
   document.head.appendChild(sc)}
 loadTop();setInterval(loadTop,REFRESH_MS);$("rf").addEventListener("click",loadTop);
 
-// ===== Absence: karyawan dan kode status dibaca dari tab masing-masing =====
-// Data log absensi tetap dibaca/disimpan melalui Apps Script.
-function sheetTabCsv(tabName){
-  var url="https://docs.google.com/spreadsheets/d/"+SHEET_ID+
-    "/gviz/tq?tqx=out:csv&sheet="+encodeURIComponent(tabName)+"&t="+Date.now();
-  return fetch(url).then(function(res){
-    if(!res.ok)throw new Error("HTTP "+res.status+" saat membaca tab "+tabName);
-    return res.text();
-  }).then(parseCSV);
-}
-function normHead(v){return String(v||"").trim().toLowerCase().replace(/[ _.-]/g,"")}
-async function loadEmployees(){
-  var rows=(await sheetTabCsv("karyawan")).filter(function(r){
-    return r.some(function(x){return String(x).trim()!==""});
-  });
-  if(rows.length<2)throw new Error("Tab karyawan kosong atau belum memiliki data");
-  var h=rows[0].map(normHead);
-  var ni=h.findIndex(function(x){return ["nik","nip","nomorinduk","nomorindukkaryawan","employeeid","employeeno","employeenumber"].indexOf(x)>-1});
-  var nm=h.findIndex(function(x){return ["nama","namakaryawan","name","employeename"].indexOf(x)>-1});
-  if(ni<0||nm<0)throw new Error("Header tab karyawan harus berisi nik dan nama");
-  return rows.slice(1).map(function(r){
-    return [String(r[ni]||"").trim(),String(r[nm]||"").trim()];
-  }).filter(function(r){return r[0]&&r[1]});
-}
-async function loadStatusCodes(){
-  var rows=(await sheetTabCsv("kode_status")).filter(function(r){
-    return r.some(function(x){return String(x).trim()!==""});
-  });
-  if(rows.length<2)throw new Error("Tab kode_status kosong atau belum memiliki data");
-  var h=rows[0].map(normHead);
-  var ki=h.indexOf("kode"),si=h.indexOf("status");
-  if(ki<0||si<0)throw new Error("Header tab kode_status harus berisi kode dan status");
-  return rows.slice(1).map(function(r){
-    return [String(r[ki]||"").trim(),String(r[si]||"").trim()];
-  }).filter(function(r){return r[0]&&r[1]});
-}
+// ===== Absence: karyawan, kode status, dan log lewat Apps Script =====
 var APP_URL="https://script.google.com/macros/s/AKfycbz1GL5oWOgk7fHTf7XHHOHXvjtJX3iRBSg6ae__oznuAKETTyXWB5nZ00bAWBPQEfMB4A/exec";
 var ATOKEN="GANTI-KODE-RAHASIA";   // harus sama dengan TOKEN di Code.gs
 var HADIR=["S1","S2","S3","LS1","LS2"],AK=[],AKODE=[],ALOG=[],aInit=false;
 function aMsg(t){$("amsg").textContent=t}
 function aToday(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 async function absLoad(){
-  var errors=[];
-  try{AK=await loadEmployees()}catch(e){AK=[];errors.push("Karyawan: "+e.message)}
-  try{AKODE=await loadStatusCodes()}catch(e){AKODE=[];errors.push("Kode status: "+e.message)}
+  aMsg("Memuat…");
   try{
-    if(APP_URL){
-      var r=await fetch(APP_URL+"?token="+encodeURIComponent(ATOKEN)+"&t="+Date.now()),j=await r.json();
-      if(!j.ok)throw new Error(j.error||"gagal membaca log absensi");
-      ALOG=j.log||[];
-    }
-  }catch(e){errors.push("Log absensi: "+e.message)}
-  $("amode").textContent=(AK.length?("· "+AK.length+" karyawan dari tab karyawan"):"");
-  absFill();absRender();
-  aMsg(errors.join(" | "));
+    var r=await fetch(APP_URL+"?token="+encodeURIComponent(ATOKEN)+"&t="+Date.now()),j=await r.json();
+    if(!j.ok)throw new Error(j.error||"gagal membaca data");
+    AK=(j.karyawan||[]).map(function(x){return[x[0],x[1]]});
+    AKODE=(j.kode||[]).map(function(x){return[x[0],x[1]]});
+    ALOG=j.log||[];
+    $("amode").textContent="· "+AK.length+" karyawan";
+    absFill();absRender();
+    aMsg(AK.length?"":"Tab karyawan terbaca kosong");
+  }catch(e){aMsg("Gagal memuat: "+e.message)}
 }
 function absFill(){
   var cur=$("anama").value,ck=$("akode").value;
@@ -317,10 +279,9 @@ async function absSave(){
   var d={token:ATOKEN,tanggal:$("atgl").value,nik:k[0],nama:k[1],kode:c[0],status:c[1],catatan:$("acat").value};
   $("asave").disabled=true;aMsg("Menyimpan…");
   try{
-    if(!APP_URL){var now=new Date().toTimeString().slice(0,5),row=[d.tanggal+" "+now,d.tanggal,d.nik,d.nama,d.kode,d.status,d.catatan],f=-1;
-      ALOG.forEach(function(r,i){if(r[1]===d.tanggal&&r[2]===d.nik)f=i});if(f>-1)ALOG[f]=row;else ALOG.push(row)}
-    else{var r=await fetch(APP_URL,{method:"POST",body:JSON.stringify(d)}),j=await r.json();if(!j.ok)throw new Error(j.error);await absLoad()}
-    $("acat").value="";aMsg("Tersimpan: "+d.nama+" · "+d.status);absRender()
+    var r=await fetch(APP_URL,{method:"POST",body:JSON.stringify(d)}),j=await r.json();
+    if(!j.ok)throw new Error(j.error);
+    await absLoad();$("acat").value="";aMsg("Tersimpan: "+d.nama+" · "+d.status);
   }catch(e){aMsg("Gagal menyimpan: "+e.message)}
   $("asave").disabled=false}
 function absExport(){
