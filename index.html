@@ -240,24 +240,62 @@ function loadTop(){
   document.head.appendChild(sc)}
 loadTop();setInterval(loadTop,REFRESH_MS);$("rf").addEventListener("click",loadTop);
 
-// ===== Absence: input masuk ke tab "log_absensi" lewat Google Apps Script (Code.gs) =====
-var APP_URL="https://script.google.com/macros/s/AKfycby-1lft9JuniqtBX-UM3bXUkSBVy2ztnanRv5c_80jG0Ii8rRmEoMCDFKhId_F3EbBkDg/exec";                    // URL Web app Apps Script (berakhiran /exec). Kosong = mode demo.
+// ===== Absence: karyawan dan kode status dibaca dari tab masing-masing =====
+// Data log absensi tetap dibaca/disimpan melalui Apps Script.
+function sheetTabCsv(tabName){
+  var url="https://docs.google.com/spreadsheets/d/"+SHEET_ID+
+    "/gviz/tq?tqx=out:csv&sheet="+encodeURIComponent(tabName)+"&t="+Date.now();
+  return fetch(url).then(function(res){
+    if(!res.ok)throw new Error("HTTP "+res.status+" saat membaca tab "+tabName);
+    return res.text();
+  }).then(parseCSV);
+}
+function normHead(v){return String(v||"").trim().toLowerCase().replace(/[ _.-]/g,"")}
+async function loadEmployees(){
+  var rows=(await sheetTabCsv("karyawan")).filter(function(r){
+    return r.some(function(x){return String(x).trim()!==""});
+  });
+  if(rows.length<2)throw new Error("Tab karyawan kosong atau belum memiliki data");
+  var h=rows[0].map(normHead);
+  var ni=h.findIndex(function(x){return ["nik","nip","nomorinduk","nomorindukkaryawan","employeeid","employeeno","employeenumber"].indexOf(x)>-1});
+  var nm=h.findIndex(function(x){return ["nama","namakaryawan","name","employeename"].indexOf(x)>-1});
+  if(ni<0||nm<0)throw new Error("Header tab karyawan harus berisi nik dan nama");
+  return rows.slice(1).map(function(r){
+    return [String(r[ni]||"").trim(),String(r[nm]||"").trim()];
+  }).filter(function(r){return r[0]&&r[1]});
+}
+async function loadStatusCodes(){
+  var rows=(await sheetTabCsv("kode_status")).filter(function(r){
+    return r.some(function(x){return String(x).trim()!==""});
+  });
+  if(rows.length<2)throw new Error("Tab kode_status kosong atau belum memiliki data");
+  var h=rows[0].map(normHead);
+  var ki=h.indexOf("kode"),si=h.indexOf("status");
+  if(ki<0||si<0)throw new Error("Header tab kode_status harus berisi kode dan status");
+  return rows.slice(1).map(function(r){
+    return [String(r[ki]||"").trim(),String(r[si]||"").trim()];
+  }).filter(function(r){return r[0]&&r[1]});
+}
+var APP_URL="https://script.google.com/macros/s/AKfycby-1lft9JuniqtBX-UM3bXUkSBVy2ztnanRv5c_80jG0Ii8rRmEoMCDFKhId_F3EbBkDg/exec";
 var ATOKEN="GANTI-KODE-RAHASIA";   // harus sama dengan TOKEN di Code.gs
 var HADIR=["S1","S2","S3","LS1","LS2"],AK=[],AKODE=[],ALOG=[],aInit=false;
 function aMsg(t){$("amsg").textContent=t}
 function aToday(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 async function absLoad(){
+  var errors=[];
+  try{AK=await loadEmployees()}catch(e){AK=[];errors.push("Karyawan: "+e.message)}
+  try{AKODE=await loadStatusCodes()}catch(e){AKODE=[];errors.push("Kode status: "+e.message)}
   try{
-    if(!APP_URL){
-      $("amode").textContent="(mode demo, belum tersambung ke Sheets)";
-      if(!AK.length){for(var i=1;i<=13;i++)AK.push(["EMP-"+(1000+i),"Nama Karyawan "+String(i).padStart(2,"0")]);
-        AKODE=[["S1","Shift 1"],["S2","Shift 2"],["S3","Shift 3"],["LS1","Long Shift 1"],["LS2","Long Shift 2"],["C","Cuti"],["SKD","Sakit"],["Dis","Dispensasi"],["UPL","Unpaid Leave"]]}
-    }else{
-      $("amode").textContent="";
+    if(APP_URL){
       var r=await fetch(APP_URL+"?token="+encodeURIComponent(ATOKEN)+"&t="+Date.now()),j=await r.json();
-      if(!j.ok)throw new Error(j.error||"gagal membaca");AK=j.karyawan;AKODE=j.kode;ALOG=j.log}
-    absFill();absRender();aMsg("")
-  }catch(e){aMsg("Gagal memuat absensi: "+e.message)}}
+      if(!j.ok)throw new Error(j.error||"gagal membaca log absensi");
+      ALOG=j.log||[];
+    }
+  }catch(e){errors.push("Log absensi: "+e.message)}
+  $("amode").textContent=(AK.length?("· "+AK.length+" karyawan dari tab karyawan"):"");
+  absFill();absRender();
+  aMsg(errors.join(" | "));
+}
 function absFill(){
   var cur=$("anama").value,ck=$("akode").value;
   $("anama").innerHTML=AK.map(function(k,i){return'<option value="'+i+'">'+esc(k[1])+"</option>"}).join("");
