@@ -240,23 +240,33 @@ function loadTop(){
 loadTop();setInterval(loadTop,REFRESH_MS);$("rf").addEventListener("click",loadTop);
 
 // ===== Absence: karyawan, kode status, dan log lewat Apps Script =====
-var APP_URL="https://script.google.com/macros/s/AKfycbz1GL5oWOgk7fHTf7XHHOHXvjtJX3iRBSg6ae__oznuAKETTyXWB5nZ00bAWBPQEfMB4A/exec";
+var APP_URL="https://script.google.com/macros/s/AKfycbzbJOXNUyx4mE_eJfZ0F_k5KWRRYs5CAGFYUjUS9OzW58PBUc-NVVmwFeT9bhIPvLihog/exec";
 var ATOKEN="GANTI-KODE-RAHASIA";   // harus sama dengan TOKEN di Code.gs
 var HADIR=["S1","S2","S3","LS1","LS2"],AK=[],AKODE=[],ALOG=[],aInit=false;
 function aMsg(t){$("amsg").textContent=t}
 function aToday(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+// Baca kolom A dan B sebuah tab langsung dari Google Sheets (baris 1 = judul)
+function sheetPairs(tab){return new Promise(function(ok,no){
+  var cb="cb_"+tab,sc=document.createElement("script");
+  function done(){clearTimeout(t);sc.remove()}
+  var t=setTimeout(function(){done();no(new Error("tab "+tab+": waktu habis"))},20000);
+  window[cb]=function(r){done();if(r.status==="error")return no(new Error("tab "+tab+" tidak bisa dibaca"));
+    var v=function(c){return c?String(c.f!=null?c.f:c.v!=null?c.v:"").trim():""};
+    ok(r.table.rows.map(function(x){return[v(x.c[0]),v(x.c[1])]}).filter(function(x){return x[0]&&x[1]}))};
+  sc.onerror=function(){done();no(new Error("tab "+tab+": akses share sheet harus Anyone with the link"))};
+  sc.src="https://docs.google.com/spreadsheets/d/"+SHEET_ID+"/gviz/tq?sheet="+tab+"&headers=1&tqx=responseHandler:"+cb+"&t="+Date.now();
+  document.head.appendChild(sc)})}
 async function absLoad(){
-  aMsg("Memuat…");
+  var err=[];aMsg("Memuat…");
+  try{AK=await sheetPairs("karyawan")}catch(e){err.push(e.message)}
+  try{AKODE=await sheetPairs("kode_status")}catch(e){err.push(e.message)}
+  $("amode").textContent="· "+AK.length+" karyawan";absFill();absRender();
   try{
     var r=await fetch(APP_URL+"?token="+encodeURIComponent(ATOKEN)+"&t="+Date.now()),j=await r.json();
-    if(!j.ok)throw new Error(j.error||"gagal membaca data");
-    AK=(j.karyawan||[]).map(function(x){return[x[0],x[1]]});
-    AKODE=(j.kode||[]).map(function(x){return[x[0],x[1]]});
-    ALOG=j.log||[];
-    $("amode").textContent="· "+AK.length+" karyawan";
-    absFill();absRender();
-    aMsg(AK.length?"":"Tab karyawan terbaca kosong");
-  }catch(e){aMsg("Gagal memuat: "+e.message)}
+    if(!j.ok)throw new Error(j.error||"gagal");
+    ALOG=j.log||[];absRender();
+  }catch(e){err.push("Apps Script belum tersambung, simpan absensi belum bisa ("+e.message+")")}
+  aMsg(err.join(" | "))
 }
 function absFill(){
   var cur=$("anama").value,ck=$("akode").value;
