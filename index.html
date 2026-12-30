@@ -55,6 +55,17 @@ th{position:sticky;top:0;background:var(--card)}
 .pr b{font-size:28px}
 .mc{align-items:start}.mh{font-weight:700;padding:4px 0;border-bottom:2px solid var(--bd)}
 .mc .mr{grid-template-columns:54px 1fr 14px}
+/* ===== Absence ===== */
+.fm{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:10px}
+.fm label{display:flex;flex-direction:column;gap:6px;color:var(--mut);font-size:12px}
+select{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:9px 10px}
+.bt{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin:6px 0}
+button.p{background:#f08a24;color:#fff;border-color:#f08a24;font-weight:700}
+.it{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 2px;border-bottom:1px solid var(--bd)}
+.pill{border:1px solid #22a06b;color:#22a06b;border-radius:12px;padding:2px 10px;font-size:12px;white-space:nowrap}
+.pill.x{border-color:var(--red);color:var(--red)}
+#amsg{min-height:18px;color:var(--mut);font-size:12px}
+.big{font-size:26px;font-weight:700}
 </style>
 </head>
 <body>
@@ -66,6 +77,7 @@ th{position:sticky;top:0;background:var(--card)}
 <div id="err"></div>
 <div class="kp" id="kpi"></div>
 <div id="tabs"></div>
+<div id="dies">
 <div class="g">
   <div class="card"><div class="ct">Remain Dies Overshoot · <span id="selt"></span></div><div class="sub">Jumlah dies per Periodic Life (%), kolom I</div><div class="cv"><canvas id="c1"></canvas></div></div>
   <div class="card"><div class="ct">Periodic di atas 100%</div><div class="sc" id="ov"></div></div>
@@ -79,6 +91,26 @@ th{position:sticky;top:0;background:var(--card)}
   <div class="card sc" id="t1"></div>
 </div>
 <div class="card" style="margin-top:10px"><div class="ct">Daftar MC &amp; status</div><div class="sub" id="note"></div><div class="lg" id="lg"></div><div class="mc" id="mc"></div></div>
+</div>
+<div id="abs" style="display:none">
+<div class="g">
+  <div class="card"><div class="ct">Hadir pada tanggal ini</div><span class="big" id="ahadir">0</span> <span class="sub" id="atot"></span></div>
+  <div class="card"><div class="ct">Tidak masuk</div><span class="big" id="aabsen">0</span> <span class="sub" id="atot2"></span></div>
+</div>
+<div class="card">
+  <div class="ct">Input absensi <span id="amode" style="font-weight:400"></span></div>
+  <div class="fm">
+    <label>Nama karyawan<select id="anama"></select></label>
+    <label>Nomor induk (NIK)<input id="anik" readonly></label>
+    <label>Tanggal absensi<input id="atgl" type="date"></label>
+    <label>Status kehadiran<select id="akode"></select></label>
+  </div>
+  <label class="sub" style="display:flex;flex-direction:column;gap:6px">Catatan (opsional)<input id="acat" placeholder="contoh: surat dokter menyusul"></label>
+  <div id="amsg"></div>
+  <div class="bt"><button id="aexp">Ekspor CSV</button><button id="asave" class="p">Simpan absensi</button></div>
+</div>
+<div class="card" style="margin-top:10px"><div class="ct">Riwayat log absensi <span id="acnt" style="font-weight:400"></span></div><div id="alog"></div></div>
+</div>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script>
@@ -134,6 +166,7 @@ function chart(id,labels,sets){
   ch[id]=new Chart($(id),{type:"bar",data:{labels:labels,datasets:sets},options:{responsive:true,maintainAspectRatio:false,animation:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{precision:0}}}}})}
 function card(t,body){return'<div class="card"><div class="ct">'+t+'</div>'+body+'</div>'}
 function render(){
+  var isA=SEL==="Absence";$("dies").style.display=isA?"none":"";$("kpi").style.display=isA?"none":"";$("abs").style.display=isA?"":"none";
   var hasSt=D.some(function(d){return d.st}),hasLm=D.some(function(d){return d.lm!==null}),hasFc=D.some(function(d){return d.fc!==null});
   var hasMp=D.some(function(d){return d.mp!==null});
   var isMp=function(d){return hasMp?d.mp===true:hasSt?d.st==="Mass Pro":d.active},run=function(d){return d.active&&isMp(d)},label="Mass Pro";
@@ -153,8 +186,9 @@ function render(){
     +'</div>';
   if(window.Chart)[].forEach.call(document.querySelectorAll(".pz canvas"),function(e){
     ch.pz.push(new Chart(e,{type:"pie",data:{labels:["Molding","Thermoset"],datasets:[{data:e.getAttribute("data-v").split(",").map(Number),backgroundColor:["#3b7dd8","#f08a24"]}]},options:{responsive:true,maintainAspectRatio:false,animation:false,plugins:{legend:{display:false}}}}))});
-  $("tabs").innerHTML=cs.map(function(c){return'<button data-c="'+c+'" class="'+(c===SEL?"on":"")+'">'+name(c)+'</button> '}).join("");
+  $("tabs").innerHTML=cs.concat(["Absence"]).map(function(c){return'<button data-c="'+c+'" class="'+(c===SEL?"on":"")+'">'+name(c)+'</button> '}).join("");
   [].forEach.call($("tabs").children,function(b){b.onclick=function(){SEL=b.getAttribute("data-c");render()}});
+  if(isA){absOpen();return}
   $("selt").textContent=name(SEL);
   var L=D.filter(function(d){return run(d)&&d.cat===SEL}).sort(function(a,b){return b.tp-a.tp});
   var P=D.filter(function(d){return d.active&&d.cat===SEL});
@@ -205,6 +239,58 @@ function loadTop(){
   sc.src="https://docs.google.com/spreadsheets/d/"+SHEET_ID+"/gviz/tq?sheet=Top%2010&headers=0&tqx=responseHandler:topCallback&t="+Date.now();
   document.head.appendChild(sc)}
 loadTop();setInterval(loadTop,REFRESH_MS);$("rf").addEventListener("click",loadTop);
+
+// ===== Absence: input masuk ke tab "log_absensi" lewat Google Apps Script (Code.gs) =====
+var APP_URL="https://script.google.com/macros/s/AKfycby-1lft9JuniqtBX-UM3bXUkSBVy2ztnanRv5c_80jG0Ii8rRmEoMCDFKhId_F3EbBkDg/exec";                    // URL Web app Apps Script (berakhiran /exec). Kosong = mode demo.
+var ATOKEN="GANTI-KODE-RAHASIA";   // harus sama dengan TOKEN di Code.gs
+var HADIR=["S1","S2","S3","LS1","LS2"],AK=[],AKODE=[],ALOG=[],aInit=false;
+function aMsg(t){$("amsg").textContent=t}
+function aToday(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+async function absLoad(){
+  try{
+    if(!APP_URL){
+      $("amode").textContent="(mode demo, belum tersambung ke Sheets)";
+      if(!AK.length){for(var i=1;i<=13;i++)AK.push(["EMP-"+(1000+i),"Nama Karyawan "+String(i).padStart(2,"0")]);
+        AKODE=[["S1","Shift 1"],["S2","Shift 2"],["S3","Shift 3"],["LS1","Long Shift 1"],["LS2","Long Shift 2"],["C","Cuti"],["SKD","Sakit"],["Dis","Dispensasi"],["UPL","Unpaid Leave"]]}
+    }else{
+      $("amode").textContent="";
+      var r=await fetch(APP_URL+"?token="+encodeURIComponent(ATOKEN)+"&t="+Date.now()),j=await r.json();
+      if(!j.ok)throw new Error(j.error||"gagal membaca");AK=j.karyawan;AKODE=j.kode;ALOG=j.log}
+    absFill();absRender();aMsg("")
+  }catch(e){aMsg("Gagal memuat absensi: "+e.message)}}
+function absFill(){
+  var cur=$("anama").value,ck=$("akode").value;
+  $("anama").innerHTML=AK.map(function(k,i){return'<option value="'+i+'">'+esc(k[1])+"</option>"}).join("");
+  $("akode").innerHTML=AKODE.map(function(c){return'<option value="'+esc(c[0])+'">'+esc(c[0])+" · "+esc(c[1])+"</option>"}).join("");
+  if(cur)$("anama").value=cur;if(ck)$("akode").value=ck;absNik()}
+function absNik(){$("anik").value=AK[$("anama").value]?AK[$("anama").value][0]:""}
+function absRender(){
+  var t=$("atgl").value,rows=ALOG.filter(function(r){return r[1]===t});
+  var h=rows.filter(function(r){return HADIR.indexOf(r[4])>-1}).length;
+  $("ahadir").textContent=h;$("aabsen").textContent=rows.length-h;
+  $("atot").textContent="/ "+AK.length+" karyawan";$("atot2").textContent="/ "+AK.length+" karyawan";
+  $("acnt").textContent="("+rows.length+" catatan)";
+  $("alog").innerHTML=rows.slice().reverse().map(function(r){var x=HADIR.indexOf(r[4])<0;
+    return'<div class="it"><div><b>'+esc(r[3])+'</b> <span class="sub">'+esc(r[2])+'</span><br><span class="sub">'+esc(r[0])+(r[6]?" · "+esc(r[6]):"")+'</span></div><span class="pill'+(x?" x":"")+'">'+esc(r[5])+"</span></div>"}).join("")||'<div class="sub">Belum ada catatan di tanggal ini</div>'}
+function absOpen(){if(!aInit){aInit=true;$("atgl").value=aToday();absLoad()}else absRender()}
+async function absSave(){
+  var k=AK[$("anama").value],c=AKODE.filter(function(x){return x[0]===$("akode").value})[0];
+  if(!k||!c)return;
+  var d={token:ATOKEN,tanggal:$("atgl").value,nik:k[0],nama:k[1],kode:c[0],status:c[1],catatan:$("acat").value};
+  $("asave").disabled=true;aMsg("Menyimpan…");
+  try{
+    if(!APP_URL){var now=new Date().toTimeString().slice(0,5),row=[d.tanggal+" "+now,d.tanggal,d.nik,d.nama,d.kode,d.status,d.catatan],f=-1;
+      ALOG.forEach(function(r,i){if(r[1]===d.tanggal&&r[2]===d.nik)f=i});if(f>-1)ALOG[f]=row;else ALOG.push(row)}
+    else{var r=await fetch(APP_URL,{method:"POST",body:JSON.stringify(d)}),j=await r.json();if(!j.ok)throw new Error(j.error);await absLoad()}
+    $("acat").value="";aMsg("Tersimpan: "+d.nama+" · "+d.status);absRender()
+  }catch(e){aMsg("Gagal menyimpan: "+e.message)}
+  $("asave").disabled=false}
+function absExport(){
+  var q=function(v){return'"'+String(v).replace(/"/g,'""')+'"'};
+  var csv="\ufeff"+[["waktu_input","tanggal","nik","nama","kode_status","status","catatan"]].concat(ALOG).map(function(r){return r.map(q).join(",")}).join("\r\n");
+  var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="log-absensi.csv";a.click()}
+$("anama").onchange=absNik;$("atgl").onchange=absRender;$("asave").onclick=absSave;$("aexp").onclick=absExport;
+$("rf").addEventListener("click",function(){if(SEL==="Absence")absLoad()});
 </script>
 </body>
 </html>
