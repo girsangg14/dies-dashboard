@@ -91,11 +91,21 @@ button.p{background:#f08a24;color:#fff;border-color:#f08a24;font-weight:700}
 </div>
 <div class="card" style="margin-top:10px"><div class="ct">Daftar MC &amp; status</div><div class="sub" id="note"></div><div class="lg" id="lg"></div><div class="mc" id="mc"></div></div>
 </div>
+<div id="login" class="card" style="display:none;max-width:360px;margin:20px auto">
+  <div class="ct">Login Admin</div>
+  <div class="fm" style="grid-template-columns:1fr">
+    <label>Username<input id="lu" autocomplete="username"></label>
+    <label>Password<input id="lp" type="password" autocomplete="current-password"></label>
+  </div>
+  <div class="over" id="lmsg"></div>
+  <div class="bt"><button id="lbtn" class="p">Masuk</button></div>
+</div>
 <div id="abs" style="display:none">
 <div class="g">
   <div class="card"><div class="ct">Hadir pada tanggal ini</div><span class="big" id="ahadir">0</span> <span class="sub" id="atot"></span></div>
   <div class="card"><div class="ct">Tidak masuk</div><span class="big" id="aabsen">0</span> <span class="sub" id="atot2"></span></div>
 </div>
+<div class="bt"><button id="lout">Keluar admin</button></div>
 <div class="card">
   <div class="ct">Input absensi <span id="amode" style="font-weight:400"></span></div>
   <div class="fm">
@@ -117,7 +127,7 @@ var SHEET_ID="14OqLcRFQ5R85lX7W8MD2lVz1a91qQeXl0TDoD6dIZNQ", TAB="DT Data", REFR
 // Part yang ditampilkan. Kosongkan jadi [] untuk menampilkan semua baris DT Data.
 var PARTS=[];
 function key(v){return String(v).replace(/\s+/g," ").trim().toLowerCase()}
-var D=[],SEL="Moulding",ch={};
+var logged=false,D=[],SEL="Moulding",ch={};
 var $=function(i){return document.getElementById(i)};
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function val(c){return c&&c.v!=null?c.v:""}
@@ -165,7 +175,7 @@ function chart(id,labels,sets){
   ch[id]=new Chart($(id),{type:"bar",data:{labels:labels,datasets:sets},options:{responsive:true,maintainAspectRatio:false,animation:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{precision:0}}}}})}
 function card(t,body){return'<div class="card"><div class="ct">'+t+'</div>'+body+'</div>'}
 function render(){
-  var isA=SEL==="Absence";$("dies").style.display=isA?"none":"";$("kpi").style.display=isA?"none":"";$("abs").style.display=isA?"":"none";
+  var isA=SEL==="Absence";$("dies").style.display=isA?"none":"";$("kpi").style.display=isA?"none":"";$("abs").style.display=isA&&logged?"":"none";$("login").style.display=isA&&!logged?"":"none";
   var hasSt=D.some(function(d){return d.st}),hasLm=D.some(function(d){return d.lm!==null}),hasFc=D.some(function(d){return d.fc!==null});
   var hasMp=D.some(function(d){return d.mp!==null});
   var isMp=function(d){return hasMp?d.mp===true:hasSt?d.st==="Mass Pro":d.active},run=function(d){return d.active&&isMp(d)},label="Mass Pro";
@@ -187,7 +197,7 @@ function render(){
     ch.pz.push(new Chart(e,{type:"pie",data:{labels:["Molding","Thermoset"],datasets:[{data:e.getAttribute("data-v").split(",").map(Number),backgroundColor:["#3b7dd8","#f08a24"]}]},options:{responsive:true,maintainAspectRatio:false,animation:false,plugins:{legend:{display:false}}}}))});
   $("tabs").innerHTML=cs.concat(["Absence"]).map(function(c){return'<button data-c="'+c+'" class="'+(c===SEL?"on":"")+'">'+name(c)+'</button> '}).join("");
   [].forEach.call($("tabs").children,function(b){b.onclick=function(){SEL=b.getAttribute("data-c");render()}});
-  if(isA){absOpen();return}
+  if(isA){if(logged)absOpen();return}
   $("selt").textContent=name(SEL);
   var L=D.filter(function(d){return run(d)&&d.cat===SEL}).sort(function(a,b){return b.tp-a.tp});
   var P=D.filter(function(d){return d.active&&d.cat===SEL});
@@ -300,6 +310,20 @@ function absExport(){
   var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="log-absensi.csv";a.click()}
 $("anama").onchange=absNik;$("atgl").onchange=absRender;$("asave").onclick=absSave;$("aexp").onclick=absExport;
 $("rf").addEventListener("click",function(){if(SEL==="Absence")absLoad()});
+
+// ===== Login admin sebelum membuka Absence. Password = NIK dari tab karyawan =====
+var ADMIN="ANDRI SURYADI";
+async function login(){
+  var u=$("lu").value.replace(/\s+/g," ").trim().toUpperCase(),pw=$("lp").value.trim();
+  $("lmsg").textContent="Memeriksa…";$("lbtn").disabled=true;
+  try{
+    var k=await sheetPairs("karyawan");
+    if(u===ADMIN&&k.some(function(x){return x[1].toUpperCase()===ADMIN&&x[0]===pw})){logged=true;$("lp").value="";$("lmsg").textContent="";render()}
+    else $("lmsg").textContent="Username atau password salah";
+  }catch(e){$("lmsg").textContent="Gagal memeriksa: "+e.message}
+  $("lbtn").disabled=false}
+$("lbtn").onclick=login;$("lp").onkeydown=function(e){if(e.key==="Enter")login()};
+$("lout").onclick=function(){logged=false;$("lu").value="";render()};
 </script>
 </body>
 </html>
